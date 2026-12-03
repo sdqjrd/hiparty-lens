@@ -744,7 +744,7 @@ const VOICE_DEFAULTS = { quality:"high", ns:true, agc:true, ec:true, micGain:1.0
 let V = Object.assign({}, VOICE_DEFAULTS);
 try { Object.assign(V, JSON.parse(localStorage.getItem("hp_voice_v1") || "{}")); } catch(e){}
 function saveVoice(){ try{ localStorage.setItem("hp_voice_v1", JSON.stringify(V)); }catch(e){} }
-const API_BASE = "https://hiparty-cors.deluxe-whistle.workers.dev";
+const API_BASE = (location.hostname.indexOf("netlify") >= 0) ? "" : "https://hiparty-cors.deluxe-whistle.workers.dev";
 function hpToken(){ try{ var t = localStorage.getItem("hp_token"); if(!t) t = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MTExOTMyODAsImlhdCI6MTc5NjI0NjczNH0.wWnAaBYmHNPP3yIr5iJyWhQFBFZjK84C36wHTpJOtPA"; return t || ""; }catch(e){ return ""; } }
 function hpHeaders(extra){
   const h = Object.assign({}, extra||{});
