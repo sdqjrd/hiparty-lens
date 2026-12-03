@@ -1,0 +1,2744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Room Lens · HiParty Studio</title>
+<style>
+  :root{
+    --bg:#06070f;
+    --bg-2:#0a0c18;
+    --glass:rgba(19,23,41,.66);
+    --glass-2:rgba(24,29,50,.72);
+    --solid:#111527;
+    --line:rgba(255,255,255,.075);
+    --line-2:rgba(255,255,255,.15);
+    --text:#eef1ff;
+    --muted:#8b93b5;
+    --muted-2:#5b6488;
+    --violet:#8b5cf6;
+    --violet-2:#6d4bff;
+    --cyan:#22d3ee;
+    --green:#34d399;
+    --amber:#fbbf24;
+    --red:#fb7185;
+    --pink:#f472b6;
+    --radius:16px;
+    --radius-sm:11px;
+    --shadow:0 18px 50px -18px rgba(0,0,0,.85);
+    --glow:0 0 0 1px rgba(139,92,246,.35),0 0 34px -8px rgba(139,92,246,.55);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none!important}
+  html,body{height:100%}
+  body{
+    font-family:"Segoe UI Variable Display","Segoe UI",Inter,system-ui,-apple-system,"Noto Sans Arabic",sans-serif;
+    color:var(--text);background:var(--bg);overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  button,input,select,textarea{font:inherit;color:inherit}
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-thumb{background:rgba(139,146,181,.25);border-radius:9px;border:2px solid transparent;background-clip:content-box}
+  ::-webkit-scrollbar-thumb:hover{background:rgba(139,146,181,.45);background-clip:content-box}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  .aurora{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+  .aurora span{position:absolute;border-radius:50%;filter:blur(90px);opacity:.5}
+  .aurora span:nth-child(1){width:640px;height:640px;left:-220px;top:-260px;background:radial-gradient(circle,#4c1d95,transparent 65%)}
+  .aurora span:nth-child(2){width:560px;height:560px;right:-180px;top:-140px;background:radial-gradient(circle,#0e7490,transparent 65%)}
+  .aurora span:nth-child(3){width:700px;height:700px;right:8%;bottom:-420px;background:radial-gradient(circle,#5b21b6,transparent 65%)}
+
+  .app{position:relative;z-index:1;display:grid;grid-template-columns:308px 1fr;height:100vh}
+
+  /* ---------------- sidebar ---------------- */
+  .side{
+    display:flex;flex-direction:column;min-height:0;
+    background:linear-gradient(180deg,rgba(14,17,31,.92),rgba(9,11,22,.92));
+    border-right:1px solid var(--line);backdrop-filter:blur(18px);
+  }
+  .brand{display:flex;align-items:center;gap:11px;padding:20px 18px 16px}
+  .brand-mark{
+    width:36px;height:36px;border-radius:12px;flex:0 0 36px;
+    background:linear-gradient(135deg,var(--violet),var(--cyan));
+    display:grid;place-items:center;color:#fff;
+    box-shadow:0 8px 22px -6px rgba(139,92,246,.8);
+  }
+  .brand-text{min-width:0;flex:1}
+  .brand h1{font-size:14.5px;font-weight:700;letter-spacing:.2px}
+  .brand p{font-size:10.5px;color:var(--muted);margin-top:2px;letter-spacing:.3px;text-transform:uppercase}
+  .brand-live{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px rgba(52,211,153,.14);animation:blink 2s infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+
+  .search{position:relative;padding:0 14px 12px}
+  .search svg{position:absolute;left:26px;top:50%;transform:translateY(-70%);color:var(--muted-2)}
+  .search input{
+    width:100%;padding:10px 12px 10px 36px;border-radius:11px;border:1px solid var(--line);
+    background:rgba(255,255,255,.035);font-size:12.5px;color:var(--text);outline:none;transition:.16s;
+  }
+  .search input:focus{border-color:rgba(139,92,246,.65);background:rgba(139,92,246,.07);box-shadow:0 0 0 3px rgba(139,92,246,.16)}
+  .search input::placeholder{color:var(--muted-2)}
+
+  .roomlist{flex:1;overflow-y:auto;min-height:0;padding:2px 9px 12px}
+  .room-item{
+    width:100%;display:flex;align-items:center;gap:10px;text-align:left;
+    padding:8px 9px;margin-bottom:3px;border-radius:12px;cursor:pointer;
+    background:transparent;border:1px solid transparent;transition:.14s;position:relative;
+  }
+  .room-item:hover{background:rgba(255,255,255,.045)}
+  .room-item.on{background:linear-gradient(90deg,rgba(139,92,246,.22),rgba(34,211,238,.08));border-color:rgba(139,92,246,.4)}
+  .room-item.on:before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:linear-gradient(var(--violet),var(--cyan))}
+  .room-thumb{width:38px;height:38px;border-radius:10px;object-fit:cover;flex:0 0 38px;background:rgba(255,255,255,.05)}
+  .room-item-body{min-width:0;flex:1}
+  .room-item-name{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.45}
+  .room-item.on .room-item-name{color:#fff}
+  .room-item-sub{font-size:10px;color:var(--muted);margin-top:1px;display:flex;align-items:center;gap:5px}
+  .room-item-sub i{width:5px;height:5px;border-radius:50%;background:var(--green);display:inline-block;font-style:normal}
+  .room-item-count{
+    font-size:10px;font-weight:700;color:var(--muted);background:rgba(255,255,255,.05);
+    border:1px solid var(--line);padding:2px 8px;border-radius:999px;flex:0 0 auto;
+  }
+  .sidefoot{
+    padding:13px 16px 15px;border-top:1px solid var(--line);
+    font-size:10.5px;color:var(--muted);line-height:1.75;
+  }
+  .sidefoot b{color:var(--text);font-weight:700}
+
+  /* ---------------- main ---------------- */
+  .main{display:flex;flex-direction:column;min-height:0;min-width:0}
+  .topbar{
+    display:flex;align-items:center;gap:14px;padding:13px 22px;
+    background:rgba(10,12,24,.72);border-bottom:1px solid var(--line);
+    backdrop-filter:blur(16px);flex:0 0 auto;flex-wrap:wrap;
+  }
+  .topbar-title{font-size:14px;font-weight:700;flex:1;min-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar-title .sub{color:var(--muted);font-weight:500;font-size:11.5px;margin-left:8px}
+  .top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .idbox{display:flex;gap:6px;align-items:center}
+  .idbox .input{width:104px}
+
+  .btn{
+    font-size:12px;font-weight:650;padding:8px 13px;border-radius:10px;cursor:pointer;
+    background:rgba(255,255,255,.045);border:1px solid var(--line-2);color:#c9cff0;
+    transition:.14s;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;
+  }
+  .btn:hover{background:rgba(255,255,255,.09);color:#fff;border-color:rgba(255,255,255,.24)}
+  .btn.on{background:linear-gradient(135deg,var(--violet-2),var(--violet));border-color:transparent;color:#fff;box-shadow:0 8px 22px -10px rgba(139,92,246,.9)}
+  .btn.on:hover{filter:brightness(1.1)}
+  .btn.ghost{background:transparent}
+  .btn.danger{background:rgba(251,113,133,.12);border-color:rgba(251,113,133,.32);color:#fda4af}
+  .btn.danger:hover{background:rgba(251,113,133,.2)}
+  .btn.warn{background:rgba(252,211,77,.12);border-color:rgba(252,211,77,.32);color:#fcd34d}
+  .btn.warn:hover{background:rgba(252,211,77,.2)}
+  .btn.sm{padding:6px 10px;font-size:11px;border-radius:8px}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .btn .pulse{width:6px;height:6px;border-radius:50%;background:currentColor;animation:blink 1.6s infinite}
+  .icon-only{padding:8px 11px;font-size:14px}
+
+  .scroll{flex:1;overflow-y:auto;min-height:0;padding:22px 24px 48px}
+  #content{max-width:1180px;margin:0 auto}
+
+  /* ---------------- room hero ---------------- */
+  .room-head{
+    display:flex;align-items:center;gap:16px;margin-bottom:18px;padding:18px;
+    border-radius:var(--radius);border:1px solid var(--line);
+    background:linear-gradient(135deg,rgba(139,92,246,.14),rgba(34,211,238,.05) 55%,transparent);
+    box-shadow:var(--shadow);
+  }
+  .room-cover{
+    width:64px;height:64px;border-radius:15px;flex:0 0 64px;
+    background:linear-gradient(135deg,rgba(139,92,246,.35),rgba(34,211,238,.2)) center/cover no-repeat;
+    display:grid;place-items:center;color:#fff;font-size:19px;font-weight:800;
+    border:1px solid var(--line-2);box-shadow:0 12px 30px -14px rgba(139,92,246,.9);
+  }
+  .room-info{min-width:0;flex:1}
+  .room-info h1{font-size:22px;font-weight:750;line-height:1.25;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .room-sub{font-size:12px;color:var(--muted);margin-top:5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .room-sub b{color:#d8ddff;font-weight:700}
+  .idchip{
+    display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;
+    background:rgba(255,255,255,.055);border:1px solid var(--line-2);
+    font-family:ui-monospace,Consolas,monospace;font-size:11px;color:#cfd6ff;cursor:pointer;transition:.14s;
+  }
+  .idchip:hover{background:rgba(139,92,246,.2);border-color:rgba(139,92,246,.5)}
+
+  /* ---------------- modes ---------------- */
+  .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-bottom:16px}
+  .mode{
+    display:flex;align-items:flex-start;gap:11px;text-align:left;cursor:pointer;
+    padding:14px;border-radius:var(--radius);background:var(--glass);
+    border:1px solid var(--line);transition:.16s;box-shadow:var(--shadow);backdrop-filter:blur(10px);
+  }
+  .mode:hover{border-color:var(--line-2);transform:translateY(-1px)}
+  .mode.on{border-color:rgba(139,92,246,.55);background:linear-gradient(135deg,rgba(139,92,246,.2),rgba(34,211,238,.06));box-shadow:var(--glow)}
+  .mode-icon{
+    width:34px;height:34px;border-radius:10px;flex:0 0 34px;display:grid;place-items:center;
+    background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--muted);transition:.16s;
+  }
+  .mode.on .mode-icon{background:linear-gradient(135deg,var(--violet),var(--cyan));color:#fff;border-color:transparent}
+  .mode-body{min-width:0}
+  .mode-body b{display:block;font-size:12.5px;font-weight:700}
+  .mode-body small{display:block;font-size:10.5px;color:var(--muted);margin-top:2px;line-height:1.45}
+  .mode:disabled{opacity:.45;cursor:not-allowed}
+
+  /* ---------------- panels ---------------- */
+  .panel{
+    background:var(--glass);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px 18px;margin-bottom:16px;box-shadow:var(--shadow);backdrop-filter:blur(12px);
+  }
+  .panel-head{display:flex;align-items:center;gap:9px;margin-bottom:10px;flex-wrap:wrap}
+  .panel-head h3{font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .panel-head h3 svg{color:var(--violet)}
+  .pill{
+    font-size:10px;font-weight:700;padding:3px 9px;border-radius:999px;
+    background:rgba(255,255,255,.055);border:1px solid var(--line);color:var(--muted);
+    margin-left:auto;white-space:nowrap;letter-spacing:.2px;
+  }
+  .pill.ok{background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.3);color:#6ee7b7}
+  .pill.warn{background:rgba(251,191,36,.12);border-color:rgba(251,191,36,.3);color:#fcd34d}
+  .pill.bad{background:rgba(251,113,133,.12);border-color:rgba(251,113,133,.3);color:#fda4af}
+  .hint{font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.65}
+  .notice{
+    padding:11px 14px;border-radius:12px;font-size:12px;line-height:1.6;
+    margin-bottom:15px;border:1px solid;
+  }
+  .notice.warn{background:rgba(251,191,36,.09);border-color:rgba(251,191,36,.28);color:#fcd34d}
+  .notice.info{background:rgba(139,92,246,.1);border-color:rgba(139,92,246,.3);color:#c4b5fd}
+
+  /* ---------------- talkers / meters ---------------- */
+  .talkers{display:flex;flex-wrap:wrap;gap:8px;min-height:30px;align-items:center;margin-top:6px}
+  .talker{
+    display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:11px;
+    background:rgba(255,255,255,.045);border:1px solid var(--line);font-size:12px;
+    transition:.18s;
+  }
+  .talker .dot{width:7px;height:7px;border-radius:50%;background:var(--muted-2);flex:0 0 7px;transition:.18s}
+  .talker.speaking{background:rgba(52,211,153,.11);border-color:rgba(52,211,153,.35)}
+  .talker.speaking .dot{background:var(--green);box-shadow:0 0 0 4px rgba(52,211,153,.16)}
+  .talker.inv{background:rgba(139,92,246,.1);border-color:rgba(139,92,246,.32)}
+  .talker .tname{font-weight:650;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tuid{
+    font-family:ui-monospace,Consolas,monospace;font-size:10px;color:var(--muted-2);
+    cursor:pointer;border-bottom:1px dashed transparent;transition:.14s;
+  }
+  .tuid:hover{color:#c4b5fd;border-bottom-color:rgba(196,181,253,.5)}
+  .meter{width:52px;height:5px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden;flex:0 0 auto}
+  .meter i{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,var(--green),var(--cyan));transition:width .1s linear}
+  .talker.speaking .meter i{background:linear-gradient(90deg,var(--green),var(--cyan))}
+
+  .row{display:flex;align-items:center;gap:9px;margin-top:12px;flex-wrap:wrap}
+  .audio-controls{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .audio-controls input[type=range]{flex:1;accent-color:var(--violet);max-width:240px}
+  .vol{font-size:11px;color:var(--muted);min-width:36px;font-variant-numeric:tabular-nums}
+
+  input[type=range]{-webkit-appearance:none;appearance:none;height:5px;border-radius:4px;background:rgba(255,255,255,.13);outline:none;cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:15px;height:15px;border-radius:50%;
+    background:linear-gradient(135deg,#fff,#c4b5fd);border:2px solid var(--violet-2);
+    box-shadow:0 2px 8px rgba(109,75,255,.6);
+  }
+  input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:#c4b5fd;border:2px solid var(--violet-2)}
+
+  .mixer{margin-top:12px;display:grid;gap:7px}
+  .mix-row{
+    display:flex;align-items:center;gap:10px;padding:8px 11px;border-radius:10px;
+    background:rgba(255,255,255,.03);border:1px solid var(--line);
+  }
+  .mix-name{font-size:11.5px;font-weight:600;min-width:0;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mix-id{font-family:ui-monospace,Consolas,monospace;font-size:10px;color:var(--muted-2);cursor:pointer;flex:0 0 auto}
+  .mix-id:hover{color:#c4b5fd}
+  .mix-row input[type=range]{flex:1;min-width:70px;max-width:220px}
+  .mix-val{font-size:10.5px;color:var(--muted);min-width:38px;text-align:right;font-variant-numeric:tabular-nums}
+
+  /* ---------------- music ---------------- */
+  .music-box{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+  .music-head{display:flex;align-items:center;gap:9px;margin-bottom:9px;flex-wrap:wrap}
+  .music-head b{font-size:12px;font-weight:700}
+  .music-name{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:280px}
+  .file-btn{position:relative;overflow:hidden}
+  .file-btn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+  .loop-label{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);cursor:pointer}
+
+  /* ---------------- stats ---------------- */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-bottom:18px}
+  .stat{
+    background:var(--glass);border:1px solid var(--line);border-radius:14px;
+    padding:13px 15px;box-shadow:var(--shadow);position:relative;overflow:hidden;
+  }
+  .stat:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(var(--violet),var(--cyan));opacity:.7}
+  .stat-k{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px}
+  .stat-v{font-size:21px;font-weight:750;margin-top:4px;line-height:1.15;font-variant-numeric:tabular-nums}
+  .stat-v span{font-size:11px;font-weight:500;color:var(--muted);margin-left:5px}
+
+  /* ---------------- members ---------------- */
+  .members-head{display:flex;align-items:center;gap:10px;margin:6px 0 13px;flex-wrap:wrap}
+  .members-head h3{font-size:13px;font-weight:700}
+  .members-head .count{color:var(--muted);font-weight:500}
+  .members-tools{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+  .input{
+    padding:8px 11px;border-radius:10px;border:1px solid var(--line);
+    background:rgba(255,255,255,.04);font-size:12px;color:var(--text);outline:none;transition:.14s;
+  }
+  .input:focus{border-color:rgba(139,92,246,.65);box-shadow:0 0 0 3px rgba(139,92,246,.16)}
+  .input::placeholder{color:var(--muted-2)}
+  select.input{cursor:pointer}
+  select.input option{background:#111527;color:#eef1ff}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+  .member{
+    display:flex;gap:11px;align-items:center;padding:11px 12px;border-radius:13px;
+    background:var(--glass);border:1px solid var(--line);position:relative;transition:.15s;
+  }
+  .member:hover{border-color:var(--line-2);transform:translateY(-1px);box-shadow:var(--shadow)}
+  .member.host{border-left:3px solid var(--amber)}
+  .member.talking{border-color:rgba(52,211,153,.45);background:rgba(52,211,153,.08)}
+  .avatar-wrap{position:relative;flex:0 0 42px}
+  .avatar{width:42px;height:42px;border-radius:11px;object-fit:cover;display:block;background:rgba(255,255,255,.06)}
+  .sex{
+    position:absolute;right:-3px;bottom:-3px;width:17px;height:17px;border-radius:50%;
+    display:grid;place-items:center;font-size:9px;color:#fff;border:2px solid var(--solid);
+  }
+  .sex.m{background:#3b82f6}
+  .sex.f{background:#ec4899}
+  .member-body{min-width:0;flex:1}
+  .member-name{font-size:12.5px;font-weight:650;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .member-meta{font-size:10.5px;color:var(--muted);margin-top:1px;display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+  .member-meta .uid{cursor:pointer;font-family:ui-monospace,Consolas,monospace}
+  .member-meta .uid:hover{color:#c4b5fd}
+  .badges{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+  .bdg{
+    font-size:9.5px;font-weight:650;padding:1px 6px;border-radius:6px;
+    background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--muted);
+    display:inline-flex;align-items:center;gap:3px;
+  }
+  .bdg img{height:12px;width:auto;display:block}
+  .bdg.vip{background:rgba(251,191,36,.12);border-color:rgba(251,191,36,.3);color:#fcd34d}
+  .bdg.talk{background:rgba(52,211,153,.14);border-color:rgba(52,211,153,.35);color:#6ee7b7}
+  .bdg.mystery{background:rgba(139,92,246,.14);border-color:rgba(139,92,246,.35);color:#c4b5fd}
+  .bdg.host{background:rgba(251,191,36,.12);border-color:rgba(251,191,36,.3);color:#fcd34d}
+
+  .copy{
+    width:28px;height:28px;flex:0 0 28px;border-radius:8px;display:grid;place-items:center;
+    background:transparent;border:1px solid transparent;color:var(--muted-2);cursor:pointer;
+    opacity:.5;transition:.14s;
+  }
+  .member:hover .copy,.talker:hover .copy{opacity:1}
+  .copy:hover{background:rgba(139,92,246,.16);border-color:rgba(139,92,246,.4);color:#c4b5fd}
+
+  .empty{
+    padding:50px 18px;text-align:center;color:var(--muted);font-size:12.5px;
+    border:1px dashed var(--line-2);border-radius:var(--radius);line-height:1.9;
+  }
+  .empty .big{font-size:28px;display:block;margin-bottom:10px;color:var(--muted-2)}
+  .muted{color:var(--muted);font-size:12px}
+  .foot{margin-top:24px;padding-top:15px;border-top:1px solid var(--line);font-size:11px;color:var(--muted-2);line-height:1.8}
+  .foot code{background:rgba(255,255,255,.05);border:1px solid var(--line);padding:1px 6px;border-radius:5px;font-size:10.5px;color:#b9c1e8;font-family:ui-monospace,Consolas,monospace}
+
+  .spinner{width:13px;height:13px;border-radius:50%;border:2px solid rgba(255,255,255,.16);border-top-color:var(--violet);display:inline-block;animation:spin .7s linear infinite;vertical-align:-2px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ---------------- toast ---------------- */
+  .toast{
+    position:fixed;top:18px;right:20px;z-index:90;width:min(390px,calc(100vw - 40px));
+    display:flex;gap:11px;align-items:flex-start;overflow:hidden;
+    background:linear-gradient(180deg,rgba(24,29,52,.98),rgba(14,18,34,.99));
+    border:1px solid var(--line-2);border-radius:14px;padding:12px 14px;
+    box-shadow:0 26px 60px -18px rgba(0,0,0,.92),inset 0 1px 0 rgba(255,255,255,.05);
+    color:var(--text);opacity:0;transform:translateY(-10px) scale(.97);
+    pointer-events:none;transition:opacity .22s ease,transform .22s cubic-bezier(.2,.9,.3,1.25);
+    backdrop-filter:blur(16px);
+  }
+  .toast:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--violet)}
+  .toast.show{opacity:1;transform:translateY(0) scale(1)}
+  .toast.warn:before{background:var(--amber)}
+  .toast.err:before{background:var(--red)}
+  .toast.ok:before{background:var(--green)}
+  .toast .ticon{
+    width:27px;height:27px;flex:0 0 27px;border-radius:9px;display:grid;place-items:center;
+    background:rgba(139,92,246,.18);color:#c4b5fd;font-size:13px;font-weight:800;
+  }
+  .toast.ok .ticon{background:rgba(52,211,153,.18);color:#6ee7b7}
+  .toast.warn .ticon{background:rgba(251,191,36,.18);color:#fcd34d}
+  .toast.err .ticon{background:rgba(251,113,133,.18);color:#fda4af}
+  .toast .tbody{min-width:0;flex:1}
+  .toast .ttitle{font-size:12.5px;font-weight:750;line-height:1.35;letter-spacing:.1px}
+  .toast .tmsg{font-size:11.5px;color:#aeb7dd;line-height:1.55;margin-top:2px;word-break:break-word}
+  .toast .tbar{position:absolute;left:0;bottom:0;height:2px;width:100%;transform-origin:left;
+    background:linear-gradient(90deg,var(--violet),var(--cyan));animation:tbar 5s linear forwards}
+  .toast.err .tbar{background:linear-gradient(90deg,var(--red),#f97316)}
+  .toast.warn .tbar{background:linear-gradient(90deg,var(--amber),#fb923c)}
+  .toast.ok .tbar{background:linear-gradient(90deg,var(--green),var(--cyan))}
+  @keyframes tbar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+
+  /* ---------------- modals ---------------- */
+  .modal-backdrop{position:fixed;inset:0;z-index:70;background:rgba(4,6,14,.7);display:grid;place-items:center;padding:20px;backdrop-filter:blur(5px)}
+  .modal{
+    width:100%;max-width:480px;background:linear-gradient(180deg,#151a30,#0f1324);
+    border:1px solid var(--line-2);border-radius:18px;padding:20px 22px;
+    box-shadow:0 30px 80px rgba(0,0,0,.7);max-height:90vh;overflow:auto;
+  }
+  .modal.wide{max-width:560px}
+  .modal-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .modal h3{font-size:16px;font-weight:750;flex:1}
+  .modal p.muted{font-size:11.5px;line-height:1.6}
+  .modal textarea{
+    width:100%;margin-top:12px;padding:10px 12px;border-radius:11px;
+    border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:11.5px;
+    font-family:ui-monospace,Consolas,monospace;color:var(--text);resize:vertical;
+  }
+  .modal textarea:focus{border-color:rgba(139,92,246,.65);outline:none;box-shadow:0 0 0 3px rgba(139,92,246,.16)}
+  .modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+  .modal.confirm{max-width:430px}
+  .modal.danger{border-color:rgba(251,113,133,.32);box-shadow:0 30px 80px rgba(0,0,0,.7),0 0 60px -30px rgba(251,113,133,.7)}
+  .modal .modal-icon{
+    width:38px;height:38px;flex:0 0 38px;border-radius:12px;display:grid;place-items:center;
+    background:rgba(139,92,246,.18);color:#c4b5fd;font-size:17px;
+  }
+  .modal.danger .modal-icon{background:rgba(251,113,133,.18);color:#fda4af}
+  .modal.confirm .modal-actions .btn{min-width:92px}
+  .icon-btn{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:transparent;border:1px solid var(--line);color:var(--muted);cursor:pointer}
+  .icon-btn:hover{background:rgba(255,255,255,.08);color:#fff}
+
+  .tabs{display:flex;gap:6px;margin:14px 0 16px;padding:4px;background:rgba(255,255,255,.04);border-radius:11px;border:1px solid var(--line)}
+  .tab{flex:1;padding:8px;border-radius:8px;border:none;background:transparent;color:var(--muted);font-size:12px;font-weight:650;cursor:pointer;transition:.14s}
+  .tab.on{background:linear-gradient(135deg,var(--violet-2),var(--violet));color:#fff;box-shadow:0 6px 18px -8px rgba(139,92,246,.9)}
+  .tabpane{display:grid;gap:12px}
+  .field{display:grid;gap:5px}
+  .field label{font-size:11px;font-weight:650;color:#b9c1e8}
+  .field small{font-size:10px;color:var(--muted-2);line-height:1.5}
+  .field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .switch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:11px;background:rgba(255,255,255,.03);border:1px solid var(--line);cursor:pointer}
+  .switch span{font-size:11.5px;font-weight:600}
+  .switch small{display:block;font-size:10px;color:var(--muted-2);font-weight:400;margin-top:1px}
+  .switch input{display:none}
+  .track{width:38px;height:21px;border-radius:999px;background:rgba(255,255,255,.14);position:relative;flex:0 0 38px;transition:.18s}
+  .track:after{content:"";position:absolute;top:3px;left:3px;width:15px;height:15px;border-radius:50%;background:#fff;transition:.18s}
+  .switch input:checked + .track{background:linear-gradient(135deg,var(--violet),var(--cyan))}
+  .switch input:checked + .track:after{transform:translateX(17px)}
+  .net-status{font-size:11px;line-height:1.6;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--line);color:var(--muted);min-height:38px}
+  .net-status.ok{border-color:rgba(52,211,153,.35);color:#6ee7b7;background:rgba(52,211,153,.07)}
+  .net-status.bad{border-color:rgba(251,113,133,.35);color:#fda4af;background:rgba(251,113,133,.07)}
+
+  /* ---------------- moderation ---------------- */
+  .mod-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:11px}
+  .mod-card{
+    background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:var(--radius);
+    padding:13px 14px;display:flex;flex-direction:column;gap:9px;
+  }
+  .mod-card h4{font-size:12px;font-weight:700;display:flex;align-items:center;gap:7px}
+  .mod-card h4 svg{width:15px;height:15px;flex:0 0 15px}
+  .mod-card p{font-size:10.5px;color:var(--muted-2);line-height:1.55}
+  .mod-card .row{gap:7px;flex-wrap:wrap}
+  .mod-card.danger h4{color:#fda4af}
+  .mod-card.warn h4{color:#fcd34d}
+  .mod-card.ok h4{color:#6ee7b7}
+  .mod-actions{display:flex;gap:6px;flex-wrap:wrap}
+  .mod-targets{display:flex;flex-wrap:wrap;gap:6px}
+  .mod-chip{
+    display:flex;align-items:center;gap:7px;padding:5px 8px 5px 10px;border-radius:999px;
+    background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:11px;
+  }
+  .mod-chip b{font-family:ui-monospace,Consolas,monospace;font-size:10.5px;font-weight:600}
+  .mod-chip span{color:var(--muted);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mod-chip button{
+    border:none;background:transparent;color:var(--muted);cursor:pointer;font-size:13px;
+    line-height:1;padding:2px 4px;border-radius:6px;
+  }
+  .mod-chip button:hover{background:rgba(251,113,133,.18);color:#fda4af}
+  .perm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px}
+  .perm{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border-radius:11px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+  .perm span{font-size:11px;font-weight:600}
+  .perm small{display:block;font-size:9.5px;color:var(--muted-2);font-weight:400;margin-top:1px}
+  .perm input{display:none}
+  .perm .track{width:36px;height:20px;border-radius:999px;background:rgba(255,255,255,.14);position:relative;flex:0 0 36px;transition:.18s;cursor:pointer}
+  .perm .track:after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:.18s}
+  .perm input:checked + .track{background:linear-gradient(135deg,var(--violet),var(--cyan))}
+  .perm input:checked + .track:after{transform:translateX(16px)}
+  .dur-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .dur-row .input{width:96px}
+
+  /* ---------------- polish ---------------- */
+  ::selection{background:rgba(139,92,246,.45);color:#fff}
+  body{
+    background:
+      radial-gradient(1200px 700px at 78% -12%,rgba(124,58,237,.22),transparent 62%),
+      radial-gradient(900px 620px at 6% 4%,rgba(14,165,233,.16),transparent 60%),
+      radial-gradient(1000px 720px at 58% 120%,rgba(168,85,247,.15),transparent 62%),
+      var(--bg);
+  }
+  .aurora span{opacity:.42;animation:drift 22s ease-in-out infinite alternate}
+  .aurora span:nth-child(2){animation-duration:27s}
+  .aurora span:nth-child(3){animation-duration:32s}
+  @keyframes drift{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(40px,26px,0) scale(1.08)}}
+
+  .panel,.mode,.member,.stat{will-change:transform}
+  .panel{position:relative;overflow:hidden;transition:border-color .18s}
+  .panel:before{content:"";position:absolute;left:0;right:0;top:0;height:1px;
+    background:linear-gradient(90deg,transparent,rgba(196,181,253,.38),transparent)}
+  .panel:hover{border-color:rgba(255,255,255,.11)}
+  .stat{transition:transform .18s,border-color .18s,box-shadow .18s}
+  .stat:hover{transform:translateY(-2px);border-color:rgba(139,92,246,.38);
+    box-shadow:0 24px 50px -22px rgba(109,75,255,.6)}
+  .member{background:linear-gradient(180deg,rgba(255,255,255,.048),rgba(255,255,255,.016))}
+  .member:hover{border-color:rgba(139,92,246,.42);box-shadow:0 20px 42px -24px rgba(109,75,255,.85)}
+  .room-head{position:relative;overflow:hidden;
+    background:linear-gradient(135deg,rgba(139,92,246,.18),rgba(34,211,238,.06) 55%,rgba(255,255,255,.015))}
+  .room-head:after{content:"";position:absolute;left:0;right:0;top:0;height:1px;
+    background:linear-gradient(90deg,transparent,rgba(34,211,238,.45),transparent)}
+  .room-cover{box-shadow:0 16px 36px -16px rgba(139,92,246,.95),inset 0 0 0 1px rgba(255,255,255,.06)}
+  .room-item.on{box-shadow:0 14px 30px -18px rgba(109,75,255,.95)}
+  .topbar{box-shadow:0 12px 34px -26px #000}
+  .empty{background:rgba(255,255,255,.012)}
+  .btn{transition:.15s,transform .1s}
+  .btn:active{transform:scale(.97)}
+  .btn.on{background:linear-gradient(135deg,#7c5cff,#a855f7 55%,#22d3ee);background-size:160% 100%}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+    outline:2px solid rgba(139,92,246,.75);outline-offset:2px}
+  .scroll{scroll-behavior:smooth}
+
+  @media (max-width:880px){
+    .app{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);height:100vh;height:100dvh}
+    .side{
+      display:flex;grid-row:1;flex-direction:column;
+      height:auto;max-height:48vh;min-height:180px;
+      min-height:180px;overflow:hidden;
+      border-right:none;border-bottom:1px solid var(--line);
+    }
+    .brand{padding:12px 14px 8px}
+    .search{padding:0 12px 8px}
+    .sidefoot{padding:8px 14px 10px;font-size:10px;line-height:1.5}
+    .main{grid-row:2;min-height:0;min-width:0}
+    .roomlist{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:80px}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .modes{grid-template-columns:1fr}
+    .topbar-title{display:none}
+    .topbar{padding:10px 12px;gap:8px}
+    .scroll{padding:14px 12px 40px}
+    .room-head{flex-direction:column;align-items:flex-start;gap:12px}
+    .idbox .input{width:80px}
+  }
+  @media (max-width:480px){
+    .side{max-height:52vh}
+    .top-actions{gap:6px}
+    .btn{padding:7px 10px;font-size:11px}
+  }
+</style>
+</head>
+<body>
+<div class="aurora"><span></span><span></span><span></span></div>
+
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+          <path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2.5" y="14" width="4.5" height="6.5" rx="2"/><rect x="17" y="14" width="4.5" height="6.5" rx="2"/>
+        </svg>
+      </div>
+      <div class="brand-text"><h1>Room Lens</h1><p>HiParty studio</p></div>
+      <span class="brand-live" title="relay online"></span>
+    </div>
+    <div class="search">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" placeholder="Search rooms or ID" autocomplete="off">
+    </div>
+    <div class="roomlist" id="rooms">
+      <div class="empty"><span class="spinner"></span> Loading rooms…</div>
+    </div>
+    <div class="sidefoot" id="sidefoot">Connecting to relay…</div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-title" id="crumb">Live rooms</div>
+      <div class="top-actions">
+        <button class="btn on" id="auto" title="Auto-refresh every 10s"><span class="pulse"></span>Auto</button>
+        <div class="idbox">
+          <input class="input" id="room-id-input" placeholder="Room ID" inputmode="numeric" autocomplete="off">
+          <button class="btn" id="room-go-btn">Open</button>
+        </div>
+        <button class="btn" id="user-btn" title="Find user by ID">Find user</button>
+        <button class="btn" id="resolve-btn" title="Resolve special ID to real user id">Resolve ID</button>
+        <button class="btn" id="settings-btn" title="Voice &amp; network settings">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.64 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.54h.09A1.7 1.7 0 0 0 10.1 3V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+          Settings
+        </button>
+        <button class="btn" id="token-btn" title="Insert a new HP token">Token</button>
+        <button class="btn icon-only" id="refresh" title="Refresh now">↻</button>
+      </div>
+    </header>
+    <div class="scroll">
+      <div id="content">
+        <div class="empty"><span class="big">◈</span>Select a room to begin.</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-backdrop" id="token-modal" style="display:none">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Insert HP token</h3>
+      <button class="icon-btn" id="token-x">✕</button>
+    </div>
+    <p class="muted">Paste a new JWT. It is verified against the server before being saved.</p>
+    <textarea id="token-input" rows="4" placeholder="eyJhbGciOi..."></textarea>
+    <div class="hint" id="token-status"></div>
+    <div class="modal-actions">
+      <button class="btn" id="token-cancel">Cancel</button>
+      <button class="btn on" id="token-save">Verify &amp; save</button>
+    </div>
+  </div>
+</div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="user-modal" style="display:none">
+  <div class="modal wide">
+    <div class="modal-head">
+      <h3>Find user by ID</h3>
+      <button class="icon-btn" id="user-x">x</button>
+    </div>
+    <p class="muted">Looks up a user profile and their current room (via relay). Uses the app's GET endpoints when the token is valid for them.</p>
+    <div class="field-row">
+      <div class="field" style="flex:1"><label for="user-id-input">User ID</label>
+        <input class="input" id="user-id-input" placeholder="e.g. 11201332" inputmode="numeric" autocomplete="off"></div>
+      <div class="field" style="flex:0 0 auto;align-self:flex-end"><button class="btn on" id="user-find-btn">Lookup</button></div>
+    </div>
+    <div class="hint" id="user-status"></div>
+    <div id="user-result"></div>
+    <div class="modal-actions">
+      <button class="btn" id="user-close">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="resolve-modal" style="display:none">
+  <div class="modal wide">
+    <div class="modal-head">
+      <h3>Resolve special ID → real user id</h3>
+      <button class="icon-btn" id="resolve-x">✕</button>
+    </div>
+    <p class="muted">Special (vanity) IDs like <code>7704</code> are not real account ids. This calls
+      <code>v1.room/search</code> and verifies each match against <code>v2.room/info</code> so you get the
+      real numeric user id and the live room it's in.</p>
+    <div class="field-row">
+      <div class="field" style="flex:1"><label for="resolve-input">Special ID / room # / nickname</label>
+        <input class="input" id="resolve-input" placeholder="e.g. 7704" inputmode="numeric" autocomplete="off"></div>
+      <div class="field" style="flex:0 0 auto;align-self:flex-end"><button class="btn on" id="resolve-find-btn">Resolve</button></div>
+    </div>
+    <div class="hint" id="resolve-status"></div>
+    <div id="resolve-result"></div>
+    <div class="modal-actions">
+      <button class="btn" id="resolve-close">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="settings-modal" style="display:none">
+  <div class="modal wide">
+    <div class="modal-head">
+      <h3>Studio settings</h3>
+      <button class="icon-btn" id="settings-x">✕</button>
+    </div>
+    <p class="muted">Tune the voice pipeline and the network identity used by the relay.</p>
+    <div class="tabs">
+      <button class="tab on" data-tab="voice">Voice</button>
+      <button class="tab" data-tab="network">Network / VPN</button>
+    </div>
+
+    <div class="tabpane" id="tab-voice">
+      <div class="field">
+        <label for="voice-quality">Audio profile</label>
+        <select class="input" id="voice-quality">
+          <option value="standard">Standard · 48 kHz mono · 40 kbps</option>
+          <option value="high">High · 48 kHz mono · 192 kbps</option>
+          <option value="high-stereo">Studio · 48 kHz stereo · 192 kbps</option>
+        </select>
+        <small>Higher profiles sound clearer. Stereo needs a stereo mic and more bandwidth.</small>
+      </div>
+
+      <label class="switch"><span>Noise suppression<small>Removes fans, hum and background hiss</small></span>
+        <input type="checkbox" id="set-ns"><i class="track"></i></label>
+      <label class="switch"><span>Auto gain<small>Lifts quiet voices automatically</small></span>
+        <input type="checkbox" id="set-agc"><i class="track"></i></label>
+      <label class="switch"><span>Echo cancellation<small>Stops feedback from speakers</small></span>
+        <input type="checkbox" id="set-ec"><i class="track"></i></label>
+      <label class="switch"><span>VPN relay mode<small>Force media through TURN when a VPN blocks direct UDP</small></span>
+        <input type="checkbox" id="set-relay"><i class="track"></i></label>
+
+      <div class="field">
+        <label for="mic-gain">Mic gain <span id="mic-gain-label">100%</span></label>
+        <input type="range" id="mic-gain" min="0" max="200" value="100">
+        <small>Boost a quiet microphone. Above 150% can distort.</small>
+      </div>
+    </div>
+
+    <div class="tabpane" id="tab-network" hidden>
+      <div class="field-row">
+        <div class="field">
+          <label for="net-country">Country code</label>
+          <input class="input" id="net-country" placeholder="EG">
+          <small>Match your VPN exit country.</small>
+        </div>
+        <div class="field">
+          <label for="net-tz">Timezone</label>
+          <input class="input" id="net-tz" placeholder="Asia/Amman">
+          <small>Region name sent to HiParty.</small>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="net-offset">UTC offset (seconds)</label>
+          <input class="input" id="net-offset" placeholder="7200">
+          <small>7200 = UTC+2 (matches the app's hp-timezone).</small>
+        </div>
+        <div class="field">
+          <label for="net-lang">Language locale</label>
+          <input class="input" id="net-lang" placeholder="ar_EG">
+          <small>e.g. ar_EG or en_US.</small>
+        </div>
+      </div>
+      <div class="field">
+        <label for="net-proxy">Explicit proxy (optional)</label>
+        <input class="input" id="net-proxy" placeholder="http://127.0.0.1:8080">
+        <small>Leave empty. Set this only if your VPN exposes a local HTTP proxy.</small>
+      </div>
+      <div class="row" style="margin-top:2px">
+        <button class="btn" id="net-test">Test connection</button>
+        <button class="btn on" id="net-save">Save network</button>
+      </div>
+      <div class="net-status" id="net-status">Not tested yet.</div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn on" id="settings-done">Done</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s)
+  .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+  .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+
+const ICON = {
+  eye: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  head: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg>',
+  mic: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
+  wave: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg>',
+  kick: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 4H5a2 2 0 0 0-2 2v3M14 4h5a2 2 0 0 1 2 2v3M9 20h6M12 17v3"/><path d="M9 8v5M15 8v5"/></svg>',
+  ban: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>',
+  unban: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg>',
+  admin: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l7 3v6c0 4-3 7.5-7 9-4-1.5-7-5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>',
+  mute: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 10 4.9M19 11a7 7 0 0 1-.7 3M3 3l18 18"/></svg>',
+  unlock: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>',
+  list: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>',
+  slider: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h.01"/></svg>',
+  gift: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8M12 8v13M12 8s-1.5-5-4.5-5S5 6.5 7 8h5zM12 8s1.5-5 4.5-5S19 6.5 17 8h-5z"/></svg>'
+};
+
+const VOICE_DEFAULTS = { quality:"high", ns:true, agc:true, ec:true, micGain:1.0, vpnRelay:false };
+let V = Object.assign({}, VOICE_DEFAULTS);
+try { Object.assign(V, JSON.parse(localStorage.getItem("hp_voice_v1") || "{}")); } catch(e){}
+function saveVoice(){ try{ localStorage.setItem("hp_voice_v1", JSON.stringify(V)); }catch(e){} }
+
+let ROOMS = [];
+let ME = null;
+let NET = { country:"EG", lang:"ar_EG", language:"ar", tz:"Asia/Amman", tz_offset:"7200", proxy:"" };
+let current = null;
+let auto = true;
+let MF = "";
+let MS = "default";
+let mode = "observer";
+let scanActive = false;
+let talkingUsers = {};
+let remoteUsers = {};
+let currentMemberIds = new Set();
+let currentMemberNames = {};
+let lastMembers = [];
+let lastManaged = new Set();
+let lastD = null;
+let voicePollTimer = null;
+let conflictTimer = null;
+let trtcClient = null;
+let connected = false;
+let micLive = false;
+let connecting = false;
+let audioVolume = 0.8;
+let yieldNotice = "";
+let toastTimer = null;
+let autoplayResumes = [];
+let audioCtx = null;
+let micStream = null;
+let micSourceNode = null;
+let micGainNode = null;
+let musicSourceNode = null;
+let musicGainNode = null;
+let publishDest = null;
+let musicElement = null;
+let musicObjectUrl = null;
+let musicFileName = "";
+let musicPlaying = false;
+let musicVolume = 0.45;
+let musicLoop = true;
+let userVolumes = {};
+let userGain = {};
+let localVolume = 0;
+let renderCacheT = 0;
+let mixerSig = "";
+let netQuality = null;
+const SPEAK_THRESHOLD = 12;
+
+function lvl(url){
+  if(!url) return 0;
+  const m = String(url).match(/lv(\d+)/i);
+  return m ? parseInt(m[1],10) : 0;
+}
+function initials(name){
+  const s = String(name||"").replace(/[^\p{L}\p{N}]/gu,"");
+  return s ? s.slice(0,2) : "?";
+}
+function ago(ts){
+  if(!ts) return "—";
+  const d = Math.max(0, Math.round(Date.now()/1000 - ts));
+  return d < 2 ? "just now" : d + "s ago";
+}
+function showToast(msg, kind, title){
+  const t = $("toast");
+  if(!t) return;
+  const k = kind || "info";
+  const ico = k === "ok" ? "✓" : (k === "err" ? "✕" : (k === "warn" ? "!" : "i"));
+  const head = title || (k === "ok" ? "Done" : k === "err" ? "Something went wrong"
+                  : k === "warn" ? "Heads up" : "Info");
+  t.className = "toast show " + k;
+  t.innerHTML = '<div class="ticon">' + ico + '</div>'
+    + '<div class="tbody"><div class="ttitle">' + esc(head) + '</div>'
+    + '<div class="tmsg">' + esc(String(msg == null ? "" : msg)) + '</div></div>'
+    + '<i class="tbar"></i>';
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = "toast"; }, k === "err" ? 7000 : 5200);
+}
+
+/* In-page confirmation. The browser's native confirm() can be silenced by the
+   user ("prevent additional dialogs") and then the click looks like it did
+   nothing at all, with no message anywhere. This always responds. */
+function confirmAction(opts){
+  const o = opts || {};
+  return new Promise(resolve => {
+    const back = document.createElement("div");
+    back.className = "modal-backdrop";
+    back.style.zIndex = "95";
+    back.innerHTML =
+      '<div class="modal confirm' + (o.danger ? " danger" : "") + '" role="dialog" aria-modal="true">'
+      + '<div class="modal-head"><div class="modal-icon">' + (o.icon || (o.danger ? "⚠" : "?")) + '</div>'
+      +   '<h3>' + esc(o.title || "Please confirm") + '</h3></div>'
+      + '<p class="muted">' + esc(o.body || "") + '</p>'
+      + '<div class="modal-actions">'
+      +   '<button class="btn" data-x="0">' + esc(o.cancelText || "Cancel") + '</button>'
+      +   '<button class="btn ' + (o.danger ? "danger" : "on") + '" data-x="1">' + esc(o.confirmText || "Confirm") + '</button>'
+      + '</div></div>';
+    let closed = false;
+    const done = (v) => {
+      if(closed) return;
+      closed = true;
+      document.removeEventListener("keydown", onKey, true);
+      back.remove();
+      resolve(v);
+    };
+    const onKey = (e) => {
+      if(e.key === "Escape"){ e.stopPropagation(); done(false); }
+      else if(e.key === "Enter"){ e.stopPropagation(); done(true); }
+    };
+    back.addEventListener("click", (e) => {
+      if(e.target === back) return done(false);
+      const b = e.target.closest("[data-x]");
+      if(b) done(b.getAttribute("data-x") === "1");
+    });
+    document.addEventListener("keydown", onKey, true);
+    document.body.appendChild(back);
+    const yes = back.querySelector('[data-x="1"]');
+    if(yes) setTimeout(() => yes.focus(), 30);
+  });
+}
+function notice(kind, text){
+  return '<div class="notice ' + kind + '">' + esc(text) + '</div>';
+}
+
+/* ---------------- copy helpers ---------------- */
+async function copyText(text, label){
+  const val = String(text == null ? "" : text);
+  let ok = false;
+  try { await navigator.clipboard.writeText(val); ok = true; } catch(e){}
+  if(!ok){
+    try{
+      const ta = document.createElement("textarea");
+      ta.value = val; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
+      ok = true;
+    }catch(e){ ok = false; }
+  }
+  showToast((label || "Copied") + " · " + val, ok ? "ok" : "warn");
+}
+function micIdList(){
+  const ids = Object.keys(remoteUsers).length ? Object.keys(remoteUsers) : Object.keys(talkingUsers);
+  return ids;
+}
+document.addEventListener("click", (e) => {
+  const all = e.target.closest("[data-copy-all]");
+  if(all){
+    e.preventDefault(); e.stopPropagation();
+    const kind = all.getAttribute("data-copy-all");
+    let ids = [];
+    if(kind === "members") ids = lastMembers.map(m => String(m.userId));
+    else ids = micIdList();
+    if(!ids.length){ showToast("Nothing to copy yet", "warn"); return; }
+    copyText(ids.join(","), kind === "members" ? "Member IDs" : "Mic IDs");
+    return;
+  }
+  const el = e.target.closest("[data-copy]");
+  if(el){
+    e.preventDefault(); e.stopPropagation();
+    copyText(el.getAttribute("data-copy"), el.getAttribute("data-copylabel") || "Copied");
+    return;
+  }
+  const kick = e.target.closest("[data-kick]");
+  if(kick){
+    e.preventDefault(); e.stopPropagation();
+    kickUser(kick.getAttribute("data-kick"));
+    return;
+  }
+  const bl = e.target.closest("[data-blacklist]");
+  if(bl){
+    e.preventDefault(); e.stopPropagation();
+    blacklistUser(bl.getAttribute("data-blacklist"));
+    return;
+  }
+});
+
+/* ---------------- rooms ---------------- */
+async function loadRooms(){
+  try{
+    const r = await fetch("/api/rooms");
+    const d = await r.json();
+    ROOMS = d.rooms || [];
+    ME = d.me || ME;
+    renderRooms();
+    const sf = $("sidefoot");
+    if(sf) sf.innerHTML = "<b>" + ROOMS.length + "</b> live rooms · updated " + ago(d.ts)
+      + "<br>Read-only · no enterRoom";
+  }catch(e){
+    const el = $("rooms");
+    if(el) el.innerHTML = '<div class="empty">Relay offline<br><span class="muted">Check the server window.</span></div>';
+  }
+}
+
+function renderRooms(){
+  const qEl = $("q");
+  const q = (qEl ? qEl.value : "").trim().toLowerCase();
+  const list = ROOMS.filter(r =>
+    !q || String(r.name||"").toLowerCase().includes(q) || String(r.groupId).includes(q));
+
+  const el = $("rooms");
+  if(!el) return;
+  if(!list.length){
+    el.innerHTML = '<div class="empty">No rooms match</div>';
+    return;
+  }
+  el.innerHTML = list.map(r => {
+    const id = String(r.groupId);
+    const on = r.online || 0;
+    return '<button class="room-item' + (id === current ? " on" : "") + '" data-id="' + esc(id) + '">'
+      + '<img class="room-thumb" loading="lazy" src="' + esc(r.thumbImg||"") + '" alt="" '
+      + 'onerror="this.style.visibility=\'hidden\'">'
+      + '<div class="room-item-body">'
+      +   '<div class="room-item-name" dir="auto">' + esc(r.name || ("Room " + id)) + '</div>'
+      +   '<div class="room-item-sub"><i></i>' + on + ' online · ' + esc(id) + '</div>'
+      + '</div>'
+      + '<span class="room-item-count">' + on + '</span>'
+      + '</button>';
+  }).join("");
+
+  document.querySelectorAll(".room-item").forEach(node => {
+    node.onclick = () => select(node.dataset.id);
+  });
+}
+
+async function select(id){
+  if(connected || connecting) await leaveVoice();
+  await stopMusic();
+  mode = "observer";
+  scanActive = false;
+  current = id;
+  MF = ""; MS = "default";
+  talkingUsers = {}; remoteUsers = {}; userGain = {}; mixerSig = "";
+  renderRooms();
+  const c = $("content");
+  if(c) c.innerHTML = '<div class="empty"><span class="spinner"></span> Reading room…</div>';
+  await loadRoom(id);
+}
+
+function modeCard(m, title, sub, icon){
+  return '<button class="mode' + (mode === m ? " on" : "") + '" data-mode="' + m + '">'
+    + '<span class="mode-icon">' + icon + '</span>'
+    + '<span class="mode-body"><b>' + title + '</b><small>' + sub + '</small></span>'
+    + '</button>';
+}
+
+function musicBoxHtml(){
+  const where = mode === "talk"
+    ? "Music is mixed with your mic and broadcast to the room."
+    : "Music plays on your speakers only. Use Talk mode to let the room hear it.";
+  return '<div class="music-box">'
+    + '<div class="music-head"><b>MP3 music</b><span class="music-name" id="music-name">' + esc(musicFileName || "No file selected") + '</span></div>'
+    + '<div class="audio-controls">'
+    +   '<label class="btn file-btn">Choose MP3<input type="file" id="music-file" accept="audio/mpeg,audio/*"></label>'
+    +   '<button class="btn on" id="music-play">' + (musicPlaying ? "Stop music" : "Play music") + '</button>'
+    +   '<label class="loop-label"><input type="checkbox" id="music-loop"' + (musicLoop ? " checked" : "") + '> Loop</label>'
+    + '</div>'
+    + '<div class="audio-controls">'
+    +   '<span class="vol">Music</span>'
+    +   '<input type="range" id="music-volume" min="0" max="100" value="' + Math.round(musicVolume*100) + '">'
+    +   '<span class="vol" id="music-vol-label">' + Math.round(musicVolume*100) + '%</span>'
+    + '</div>'
+    + '<div class="hint" id="music-status">' + where + '</div>'
+    + '</div>';
+}
+
+function livePanel(){
+  if(mode === "observer"){
+    let p = '<section class="panel">'
+      + '<div class="panel-head"><h3>' + ICON.eye + ' Invisible observer</h3><span class="pill">read-only</span></div>'
+      + '<div class="hint">You are not in the room and nothing is published. This is the safest mode.</div>';
+    if(scanActive){
+      p += '<div class="talkers" id="talkers"><span class="spinner"></span> Scanning voice channel…</div>'
+        + '<div class="hint" id="voice-status">Joining the voice channel briefly…</div>';
+    } else {
+      p += '<div class="talkers" id="talkers"><span class="muted">Scan to see who is on mic.</span></div>'
+        + '<div class="hint" id="voice-status">A scan joins the voice channel for a few seconds, lists who is on mic, then leaves.</div>';
+    }
+    p += '<div class="row">'
+      + '<button class="btn" id="scan-btn">' + (scanActive ? "Rescan voice" : "Scan voice briefly") + '</button>'
+      + '<button class="btn ghost" data-copy-all="mics" title="Copy every mic user ID">' + ICON.copy + ' Copy mic IDs</button>'
+      + '</div>'
+      + musicBoxHtml()
+      + '</section>';
+    return p;
+  }
+
+  const isTalk = mode === "talk";
+  const statePill = connecting
+    ? '<span class="pill">connecting…</span>'
+    : (connected ? '<span class="pill ok">' + (isTalk && micLive ? "mic live" : "connected") + '</span>'
+                 : '<span class="pill warn">idle</span>');
+
+  let p = '<section class="panel">'
+    + '<div class="panel-head"><h3>' + (isTalk ? ICON.mic : ICON.head)
+    + (isTalk ? " Speaking in room" : " Listening to room audio") + '</h3>'
+    + '<span class="pill net" id="net-pill">net —</span>'
+    + statePill + '</div>'
+    + '<div class="hint" id="live-status">' + (connecting ? "Joining the voice channel…"
+        : (connected ? (isTalk ? "Your mic is live in the room. Everyone in the channel can hear you."
+                                : "Receiving room audio. Your mic is closed.")
+                     : "Not connected.")) + '</div>'
+    + '<div class="talkers" id="voice-users"></div>'
+    + '<div class="mixer" id="mixer"></div>'
+    + '<div class="audio-controls">';
+
+  if(isTalk){
+    p += '<button class="btn' + (micLive ? " danger" : " on") + '" id="mic-btn">'
+      + (micLive ? "Mute mic" : "Unmute mic") + '</button>';
+  }
+  p += '<button class="btn danger" id="leave-btn">Leave voice</button>'
+    + '<button class="btn on" id="audio-enable">Enable sound</button>'
+    + '<button class="btn ghost" data-copy-all="mics" title="Copy every mic user ID">' + ICON.copy + ' Copy mic IDs</button>'
+    + '<input type="range" id="audio-volume" min="0" max="100" value="' + Math.round(audioVolume*100) + '">'
+    + '<span class="vol" id="audio-vol-label">' + Math.round(audioVolume*100) + '%</span>'
+    + '</div>';
+
+  p += musicBoxHtml();
+
+  p += '<div class="hint">' + (isTalk
+      ? "While connected your app cannot be in this room on the same account. Quiet voice? Raise that person's slider in the mixer."
+      : "Listen only joins as an audience member; your mic stays off.") + '</div>'
+    + '</section>';
+  return p;
+}
+
+/* ---------------- moderation ---------------- */
+const MOD_DURATIONS = [
+  { v: 300,  t: "5 min" },
+  { v: 600,  t: "10 min" },
+  { v: 1800, t: "30 min" },
+  { v: 3600, t: "1 hour" },
+  { v: 86400,t: "24 hours" }
+];
+
+const PERM_LABELS = {
+  enter_room_control:  ["Entry control",  "Restrict who may enter the room"],
+  take_mic_control:    ["Mic control",    "Restrict who may take the mic"],
+  pk_control:          ["PK control",    "Restrict who may start a PK"],
+  lucky_bags_control:  ["Lucky bags",    "Restrict lucky bag use in room"]
+};
+
+function moderationPanel(d){
+  const bl = Array.isArray(d.blacklist) ? d.blacklist : [];
+  const perms = d.permissions || {};
+  const blIds = bl.map(x => String(x.user_id || x.userId || ""));
+
+  const chips = bl.length
+    ? bl.map(x => {
+        const uid = String(x.user_id || x.userId || "");
+        const nick = x.nickname || "user " + uid;
+        return '<span class="mod-chip" data-bl-uid="' + esc(uid) + '">'
+          + '<b>#' + esc(uid) + '</b><span>' + esc(nick) + '</span>'
+          + '<button data-unblock="' + esc(uid) + '" title="Remove from blacklist">✕</button>'
+          + '</span>';
+      }).join("")
+    : '<span class="muted" style="font-size:11px">Blacklist is empty.</span>';
+
+  const permRows = Object.keys(PERM_LABELS).map(k => {
+    const on = String(perms[k] || 0) === "1";
+    const lab = PERM_LABELS[k];
+    return '<label class="perm"><span>' + esc(lab[0])
+      + '<small>' + esc(lab[1]) + '</small></span>'
+      + '<input type="checkbox" data-perm="' + esc(k) + '"' + (on ? " checked" : "") + '>'
+      + '<span class="track"></span></label>';
+  }).join("");
+
+  const durOpts = MOD_DURATIONS.map(x =>
+    '<option value="' + x.v + '"' + (x.v === 600 ? " selected" : "") + '>' + esc(x.t) + '</option>'
+  ).join("");
+
+  return '<section class="panel" id="mod-panel">'
+    + '<div class="panel-head"><h3>' + ICON.slider + ' Room control</h3>'
+    +   '<span class="pill">owner only</span></div>'
+    + '<div class="hint">Everything here goes through the same room endpoints the app uses: '
+    +   '<code>v1.room/kick</code> for a timed kick-out and <code>v2.room/user_manage</code> '
+    +   'for blacklist and admin roles.</div>'
+
+    + '<div class="mod-grid" style="margin-top:12px">'
+
+    +   '<div class="mod-card danger">'
+    +     '<h4>' + ICON.kick + ' Kick out</h4>'
+    +     '<p>Removes the user from the room for a fixed time. They cannot re-enter until it expires.</p>'
+    +     '<div class="dur-row"><input class="input" id="mod-kick-id" placeholder="User ID" inputmode="numeric" autocomplete="off">'
+    +       '<select class="input" id="mod-kick-dur">' + durOpts + '</select></div>'
+    +     '<div class="mod-actions"><button class="btn danger sm" data-mod="kick">Kick out</button></div>'
+    +   '</div>'
+
+    +   '<div class="mod-card warn">'
+    +     '<h4>' + ICON.ban + ' Blacklist</h4>'
+    +     '<p>Adds the user to the room blacklist. A blacklisted user cannot enter the room.</p>'
+    +     '<div class="dur-row"><input class="input" id="mod-ban-id" placeholder="User ID" inputmode="numeric" autocomplete="off"></div>'
+    +     '<div class="mod-actions">'
+    +       '<button class="btn danger sm" data-mod="ban">Blacklist</button>'
+    +       '<button class="btn ghost sm" data-mod="unban">Unblacklist</button>'
+    +     '</div>'
+    +   '</div>'
+
+    +   '<div class="mod-card ok">'
+    +     '<h4>' + ICON.admin + ' Room admin</h4>'
+    +     '<p>Promotes the user to room admin so they can moderate the room too.</p>'
+    +     '<div class="dur-row"><input class="input" id="mod-admin-id" placeholder="User ID" inputmode="numeric" autocomplete="off"></div>'
+    +     '<div class="mod-actions">'
+    +       '<button class="btn sm" data-mod="admin">Make admin</button>'
+    +       '<button class="btn ghost sm" data-mod="unadmin">Remove admin</button>'
+    +     '</div>'
+    +   '</div>'
+
+    +   '<div class="mod-card">'
+    +     '<h4>' + ICON.mute + ' Mic status</h4>'
+    +     '<p>Reports the seat status for the user in this room.</p>'
+    +     '<div class="dur-row"><input class="input" id="mod-mic-id" placeholder="User ID" inputmode="numeric" autocomplete="off"></div>'
+    +     '<div class="mod-actions">'
+    +       '<button class="btn sm" data-mod="mute">Set state 1</button>'
+    +       '<button class="btn ghost sm" data-mod="unmute">Set state 0</button>'
+    +     '</div>'
+    +   '</div>'
+
+    + '</div>'
+
+    + '<div class="mod-card" style="margin-top:11px">'
+    +   '<h4>' + ICON.list + ' Blacklisted users (' + bl.length + ')</h4>'
+    +   '<p>Read from <code>v2.room/blacklist</code>. Removing one calls <code>v2.room/remove_black</code>.</p>'
+    +   '<div class="mod-targets" id="mod-blacklist">' + chips + '</div>'
+    + '</div>'
+
+    + '<div class="mod-card" style="margin-top:11px">'
+    +   '<h4>' + ICON.slider + ' Room permissions</h4>'
+    +   '<p>Read from <code>v2.room/get_permission</code>, written with <code>v2.room/set_permission</code>.</p>'
+    +   '<div class="perm-grid">' + permRows + '</div>'
+    + '</div>'
+    + '</section>';
+}
+
+function modReason(d, action){
+  if(d && d.error) return d.error;
+  const code = d ? String(d.errCode == null ? "0" : d.errCode) : "?";
+  if(code === "0") return "";
+  const reason = (d && (d.reason || d.msg || d.message)) || "";
+  const known = {
+    "3004": "The room refuses a repeat kick for the same user for 3 seconds (è¯·å‹¿é‡å¤æ“ä½œ). The server already retried - wait a moment and kick again.",
+    "80002": "The server rejected the parameters (å‚æ•°é”™è¯¯). For a kick the duration must be a positive number of seconds.",
+    "2001": "Your token expired (ç”¨æˆ·çŠ¶æ€å·²è¿‡æœŸ). Paste a fresh one in Token.",
+    "1004": "That endpoint does not exist (Base._empty).",
+    "1005": "Server busy, retry in a moment."
+  };
+  return known[code] || ("errCode " + code + (reason ? " - " + reason : ""));
+}
+
+/* Poll the member list until the target is gone, so the page can report
+   whether the kick actually removed them instead of guessing.
+   true = gone, false = still listed, null = could not read the room list. */
+async function waitUntilGone(uid, maxSeconds){
+  const deadline = Date.now() + (maxSeconds || 20) * 1000;
+  let answered = false;
+  while(Date.now() < deadline){
+    try{
+      const r = await fetch("/api/presence?groupId=" + encodeURIComponent(current)
+                          + "&userId=" + encodeURIComponent(uid));
+      const d = await r.json();
+      if(d && d.present === true) answered = true;
+      else if(d && d.present === false) return true;
+    }catch(e){}
+    await new Promise(res => setTimeout(res, 2000));
+  }
+  return answered ? false : null;
+}
+
+async function runModeration(action, userId, duration){
+  const uid = String(userId || "").trim();
+  if(!current){ showToast("No room selected", "warn"); return false; }
+  if(!/^\d+$/.test(uid)){ showToast("Enter a numeric user ID", "warn"); return false; }
+
+  const labels = {
+    kick: "Kick", ban: "Blacklist", unban: "Unblacklist",
+    admin: "Make admin", unadmin: "Remove admin", mute: "Mic state 1", unmute: "Mic state 0"
+  };
+  if(action === "kick"){
+    const secs = parseInt(duration || "600", 10);
+    const mins = Math.round(secs / 60);
+    const ok = await confirmAction({
+      title: "Kick user #" + uid + "?",
+      body: "Remove them from room " + current + " for " + mins + " minutes. "
+          + "They cannot re-enter until the timer expires.",
+      confirmText: "Kick out",
+      cancelText: "Cancel",
+      danger: true,
+      icon: "⚠"
+    });
+    if(!ok) return false;
+  } else {
+    const ok = await confirmAction({
+      title: labels[action] + " #" + uid + "?",
+      body: labels[action] + " for user " + uid + " in room " + current + ".",
+      confirmText: labels[action]
+    });
+    if(!ok) return false;
+  }
+
+  showToast(labels[action] + " in progress for #" + uid + "…", "info", "Working");
+
+  try{
+    const q = new URLSearchParams({ action: action, groupId: current, userId: uid });
+    if(action === "kick") q.set("duration", duration || "600");
+    const r = await fetch("/api/moderate?" + q.toString());
+    const d = await r.json();
+    if(!d.ok){
+      showToast(labels[action] + " failed: " + modReason(d, action), "err");
+      return false;
+    }
+    if(action === "kick"){
+      showToast("Kick accepted for #" + uid + (d.retried ? " (after retry)" : "")
+                + ". Checking the room list…", "info", "Kick sent");
+      const gone = await waitUntilGone(uid, 20);
+      await loadRoom(current);
+      if(gone === true){
+        showToast("#" + uid + " is gone from the room. Kick confirmed.", "ok", "Kicked");
+      } else if(gone === null){
+        showToast("Kick accepted for #" + uid + ", but the room list could not be read to confirm.", "warn", "Kick sent");
+      } else {
+        showToast("Kick accepted for #" + uid + ", but they are still listed — the block only stops them re-entering.", "warn", "Kick sent");
+      }
+      return true;
+    }
+    showToast(labels[action] + " succeeded for #" + uid, "ok");
+    await loadRoom(current);
+    return true;
+  }catch(e){
+    showToast(labels[action] + " error: " + e.message, "err");
+    return false;
+  }
+}
+
+async function unblockUser(uid){
+  if(!current){ showToast("No room selected", "warn"); return; }
+  const id = String(uid || "").trim();
+  if(!/^\d+$/.test(id)){ showToast("Bad user ID", "warn"); return; }
+  const ok = await confirmAction({
+    title: "Unblacklist #" + id + "?",
+    body: "Remove this user from the blacklist so they can enter the room again.",
+    confirmText: "Remove"
+  });
+  if(!ok) return;
+  try{
+    const r = await fetch("/api/unblock", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ groupId: current, userIds: id })
+    });
+    const d = await r.json();
+    if(d.ok){
+      showToast("#" + id + " removed from blacklist", "ok");
+      await loadRoom(current);
+    } else {
+      showToast("Unblock failed: " + modReason(d), "err");
+    }
+  }catch(e){
+    showToast("Unblock error: " + e.message, "err");
+  }
+}
+
+async function setPermission(permType, value){
+  if(!current){ showToast("No room selected", "warn"); return; }
+  try{
+    const r = await fetch("/api/permission", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ groupId: current, type: permType, type_value: value })
+    });
+    const d = await r.json();
+    if(d.ok) showToast(permType + " = " + value, "ok");
+    else showToast("Permission change failed: " + modReason(d), "err");
+  }catch(e){
+    showToast("Permission error: " + e.message, "err");
+  }
+}
+
+function wireModeration(){
+  document.querySelectorAll("[data-mod]").forEach(btn => {
+    btn.onclick = () => {
+      const action = btn.getAttribute("data-mod");
+      const map = {
+        kick:  ["mod-kick-id",  "mod-kick-dur"],
+        ban:   ["mod-ban-id",   null],
+        unban: ["mod-ban-id",   null],
+        admin: ["mod-admin-id", null],
+        unadmin: ["mod-admin-id", null],
+        mute:  ["mod-mic-id",   null],
+        unmute:["mod-mic-id",   null]
+      };
+      const ids = map[action] || [];
+      const idEl = $(ids[0]);
+      const durEl = ids[1] ? $(ids[1]) : null;
+      runModeration(action, idEl ? idEl.value : "", durEl ? durEl.value : "600");
+    };
+  });
+
+  document.querySelectorAll("[data-unblock]").forEach(btn => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      unblockUser(btn.getAttribute("data-unblock"));
+    };
+  });
+
+  document.querySelectorAll("[data-perm]").forEach(box => {
+    box.onchange = () => setPermission(box.getAttribute("data-perm"), box.checked ? "1" : "0");
+  });
+}
+
+function roomAccessHtml(id){
+  return '<section class="panel" id="room-access">'
+    + '<div class="panel-head"><h3>' + ICON.unlock + ' Room access</h3><span class="pill">check</span></div>'
+    + '<div class="hint">Check whether this room is password-protected and fetch join credentials (read-only probe). Actual join would publish your presence.</div>'
+    + '<div class="row"><button class="btn" id="pw-check-btn" data-gid="' + esc(id) + '">Check password</button>'
+    + '<button class="btn ghost" id="join-info-btn" data-gid="' + esc(id) + '">Fetch join info</button></div>'
+    + '<div id="pw-result"></div>'
+    + '</section>';
+}
+
+async function wireRoomAccess(id){
+  const pwBtn = $("pw-check-btn");
+  const jiBtn = $("join-info-btn");
+  const out = $("pw-result");
+  if(pwBtn) pwBtn.onclick = async () => {
+    if(!out) return;
+    out.innerHTML = '<div class="hint"><span class="spinner"></span> Checking…</div>';
+    try{
+      const r = await fetch("/api/room/password?groupId=" + encodeURIComponent(id));
+      const d = await r.json();
+      if(!d.ok && !d.have_password && d.voice_have_psd == null){
+        out.innerHTML = '<div class="hint">Could not check: ' + esc(d.error || (d.raw && (d.raw.msg||d.raw.message)) || "unknown") + '</div>';
+        showToast("Password check failed: " + (d.error || (d.raw && d.raw.msg) || "unknown"), "warn");
+        return;
+      }
+      if(d.have_password){
+        out.innerHTML = '<div class="pw-box"><b>🔒 Password-protected room</b><br>Voice password: <code id="pw-val">' + esc(d.voice_psd || "(not returned)") + '</code>'
+          + ' <button class="btn sm ghost" id="pw-copy-btn">Copy</button>'
+          + '<div class="hint" style="margin-top:6px">Fetched from <code>api/voice/check_voice</code>. To actually join you must enter this password in the app / Agora flow (joining publishes presence).</div></div>';
+        const cb = $("pw-copy-btn");
+        if(cb) cb.onclick = () => copyText(String(d.voice_psd||""), "Room password");
+      } else {
+        out.innerHTML = '<div class="hint">🔓 No password detected (open room).</div>';
+      }
+    }catch(e){
+      out.innerHTML = '<div class="hint">Error: ' + esc(e.message) + '</div>';
+    }
+  };
+  if(jiBtn) jiBtn.onclick = async () => {
+    if(!out) return;
+    out.innerHTML = '<div class="hint"><span class="spinner"></span> Fetching join info…</div>';
+    try{
+      const r = await fetch("/api/room/join_info?groupId=" + encodeURIComponent(id));
+      const d = await r.json();
+      const inner = d.data || d;
+      if(!d.ok){
+        out.innerHTML = '<div class="hint">Join info unavailable: ' + esc((inner && (inner.msg||inner.message)) || d.error || "unknown") + '</div>';
+        return;
+      }
+      const data = inner.data || inner;
+      const voice = (data && (data.voice || data.info)) || {};
+      const hasToken = !!(voice.sound_net_token || voice.soundNetToken || voice.agora_token);
+      out.innerHTML = '<div class="pw-box"><b>Join/RTC info fetched</b><br>'
+        + 'Room: <code>' + esc(voice.voice_name || voice.name || id) + '</code> · voice_uid <code>' + esc(voice.voice_uid || voice.id || id) + '</code>'
+        + '<br>group_id: <code>' + esc(voice.group_id || "-") + '</code> · has_pwd: <b>' + esc(voice.voice_have_psd || 0) + '</b>'
+        + '<br>RTC token present: <b>' + (hasToken ? "yes" : "no") + '</b>'
+        + '<div class="hint" style="margin-top:6px">This returns the app\'s Agora entry payload (<code>api/voice/index</code>). This dashboard does not perform the actual join (would publish presence). Use it to inspect/verify closed-room access.</div></div>';
+    }catch(e){
+      out.innerHTML = '<div class="hint">Error: ' + esc(e.message) + '</div>';
+    }
+  };
+}
+
+function giftPanel(id){
+  return '<section class="panel" id="gift-panel">'
+    + '<div class="panel-head"><h3>' + ICON.gift + ' Send gift</h3><span class="pill">v1.goods/giveRoomGift</span></div>'
+    + '<div class="hint">Sends from your account balance into this room. The catalogue merges the <code>v2.goods/gift</code> modules, cheapest first.</div>'
+    + '<div class="row" style="flex-wrap:wrap;gap:8px">'
+    +   '<select class="input" id="gift-sel" style="min-width:210px;flex:1"><option value="">Loading gifts...</option></select>'
+    +   '<select class="input" id="gift-to" style="min-width:180px;flex:1"><option value="">Recipient...</option></select>'
+    +   '<input class="input" id="gift-qty" type="number" min="1" max="999" value="1" style="width:66px" title="Quantity">'
+    +   '<button class="btn" id="gift-send">Send gift</button>'
+    + '</div>'
+    + '<div class="hint" id="gift-cost" style="margin-top:6px"></div>'
+    + '<div id="gift-out"></div>'
+    + '</section>';
+}
+
+async function wireGift(id, members){
+  const sel = $("gift-sel"), to = $("gift-to"), qty = $("gift-qty"), out = $("gift-out"), cost = $("gift-cost");
+  if(!sel) return;
+
+  if(to){
+    to.innerHTML = ['<option value="">Recipient...</option>']
+      .concat((members || []).map(m => {
+        const uid = String(m.userId);
+        return '<option value="' + esc(uid) + '">' + esc(m.nickname || ("#" + uid)) + ' (#' + esc(uid) + ')</option>';
+      })).join("");
+  }
+
+  const updCost = () => {
+    if(!cost) return;
+    if(!sel.value || sel.selectedIndex < 0){ cost.textContent = ""; return; }
+    const opt = sel.options[sel.selectedIndex];
+    const p = parseInt(opt.dataset.price || "0", 10) || 0;
+    const q = Math.max(1, parseInt((qty && qty.value) || "1", 10) || 1);
+    cost.textContent = p ? ("Cost: " + (p * q) + " coins (" + p + " x " + q + ")") : "";
+  };
+
+  try{
+    const r = await fetch("/api/gifts");
+    const d = await r.json();
+    const gifts = d.gifts || [];
+    if(!gifts.length){
+      sel.innerHTML = '<option value="">No gifts: ' + esc(d.msg || (d.errCode != null ? "errCode " + d.errCode : "empty")) + '</option>';
+      return;
+    }
+    sel.innerHTML = '<option value="">Choose a gift...</option>' + gifts.map(g => {
+      const p = parseInt(g.price || g.coin || "0", 10) || 0;
+      return '<option value="' + esc(String(g.id)) + '" data-price="' + p + '">'
+        + esc(g.name || ("gift " + g.id)) + ' - ' + p + ' coins</option>';
+    }).join("");
+    sel.onchange = updCost;
+    if(qty) qty.oninput = updCost;
+  }catch(e){
+    sel.innerHTML = '<option value="">Gift list failed: ' + esc(e.message) + '</option>';
+    return;
+  }
+
+  const sendBtn = $("gift-send");
+  if(sendBtn) sendBtn.onclick = async () => {
+    if(!out) return;
+    const giftId = sel.value, uid = to ? to.value : "";
+    if(!giftId){ showToast("Choose a gift first", "warn"); return; }
+    if(!uid){ showToast("Choose a recipient", "warn"); return; }
+    const q = Math.max(1, parseInt((qty && qty.value) || "1", 10) || 1);
+    sendBtn.disabled = true;
+    out.innerHTML = '<div class="hint"><span class="spinner"></span> Sending...</div>';
+    try{
+      const r = await fetch("/api/gift", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({groupId: String(id), id: String(giftId), quantity: String(q), receiveUids: String(uid)})
+      });
+      const d = await r.json();
+      if(d.ok){
+        const nm = (sel.options[sel.selectedIndex] || {}).text || "";
+        out.innerHTML = '<div class="pw-box"><b>Gift sent</b><br>' + esc(nm) + ' to #' + esc(uid) + ' x ' + q + '</div>';
+        showToast("Gift sent", "ok");
+      } else {
+        const why = d.reason || d.msg || d.error || (d.errCode != null ? "errCode " + d.errCode : "unknown");
+        out.innerHTML = '<div class="hint">Failed: ' + esc(why) + '</div>';
+        showToast("Gift failed: " + why, "err");
+      }
+    }catch(e){
+      out.innerHTML = '<div class="hint">Error: ' + esc(e.message) + '</div>';
+    }finally{
+      sendBtn.disabled = false;
+    }
+  };
+}
+
+async function loadRoom(id){
+  let d;
+  try{
+    const r = await fetch("/api/room?groupId=" + encodeURIComponent(id));
+    d = await r.json();
+  }catch(e){
+    const c = $("content");
+    if(c) c.innerHTML = '<div class="empty">Relay error</div>';
+    return;
+  }
+  if(d.error){ const c = $("content"); if(c) c.innerHTML = '<div class="empty">' + esc(d.error) + '</div>'; return; }
+
+  const info = d.info || {};
+  const members = d.members || [];
+  const name = info.name || ("Room " + id);
+  const total = d.total || members.length;
+  const vips = members.filter(m => (m.vipType||0) > 0).length;
+  const mystery = members.filter(m => m.is_mystery).length;
+  const managed = new Set((d.manages||[]).map(x => String(x.user_id)));
+  const hosts = (d.manages||[]).length;
+
+  currentMemberIds = new Set(members.map(m => String(m.userId)));
+  currentMemberNames = {};
+  members.forEach(m => { currentMemberNames[String(m.userId)] = m.nickname || ""; });
+  lastMembers = members; lastManaged = managed; lastD = d;
+
+  const crumb = $("crumb");
+  if(crumb) crumb.innerHTML = esc(name) + '<span class="sub">Room ' + esc(id) + '</span>';
+
+  const cover = info.thumbImg || "";
+  const head = '<section class="room-head">'
+    + '<div class="room-cover" ' + (cover ? 'style="background-image:url(\'' + esc(cover) + '\')"' : '') + '>'
+    +   (cover ? "" : esc(initials(name)))
+    + '</div>'
+    + '<div class="room-info">'
+    +   '<h1 dir="auto">' + esc(name) + '</h1>'
+    +   '<p class="room-sub">'
+    +     '<span class="idchip" data-copy="' + esc(id) + '" data-copylabel="Room ID">Room ' + esc(id) + ' ' + ICON.copy + '</span>'
+    +     '<span>' + total + ' online</span><span>·</span><span>' + hosts + ' host' + (hosts === 1 ? "" : "s") + '</span>'
+    +     (info.brief ? '<span>·</span><span dir="auto">' + esc(info.brief) + '</span>' : '')
+    +   '</p>'
+    + '</div>'
+    + '</section>';
+
+  const modes = '<div class="modes">'
+    + modeCard("observer", "Invisible", "Observe without joining", ICON.eye)
+    + modeCard("listen", "Listen only", "Hear the room, mic off", ICON.head)
+    + modeCard("talk", "Talk", "Speak in the room", ICON.mic)
+    + '</div>';
+
+  let banner = "";
+  if(yieldNotice){ banner = notice("warn", yieldNotice); yieldNotice = ""; }
+  else if(d.meListed === true){
+    banner = notice("warn", "Your account is inside this room on the app. Listen and Talk are paused so your app is not kicked.");
+  }
+
+  const stats = '<div class="stats">'
+    + stat("In room", total, "members")
+    + stat("VIP", vips, "members")
+    + stat("Mystery", mystery, "hidden")
+    + stat("Updated", ago(d.ts), "")
+    + '</div>';
+
+  const membersSection = '<section class="members">'
+    + '<div class="members-head">'
+    +   '<h3>Members <span class="count">(' + members.length + ')</span></h3>'
+    +   '<div class="members-tools">'
+    +     '<input class="input" id="mf" placeholder="Filter name or ID">'
+    +     '<select class="input" id="ms">'
+    +       '<option value="default">Room order</option>'
+    +       '<option value="wealth">By wealth</option>'
+    +       '<option value="charm">By charm</option>'
+    +       '<option value="level">By level</option>'
+    +     '</select>'
+    +     '<button class="btn ghost sm" data-copy-all="members">' + ICON.copy + ' Copy IDs</button>'
+    +   '</div>'
+    + '</div>'
+    + '<div class="grid" id="mgrid"></div>'
+    + '</section>';
+
+  const foot = '<footer class="foot">'
+    + 'Members from <code>v1.room/online</code> · metadata from <code>v2.room/info</code>. '
+    + 'Invisible mode never joins. Listen and Talk connect to the voice channel only when you choose them.'
+    + '</footer>';
+
+  const c = $("content");
+  if(c) c.innerHTML = head + modes + banner + stats + livePanel() + roomAccessHtml(id) + moderationPanel(d) + giftPanel(id) + membersSection + foot;
+
+  document.querySelectorAll(".mode").forEach(node => {
+    node.onclick = () => setMode(node.dataset.mode);
+  });
+  wireLivePanel();
+  wireModeration();
+  wireRoomAccess(id);
+  wireGift(id, members);
+  renderMembers(members, managed, d);
+  renderRemoteUsers();
+  if(scanActive) renderTalkingUsers();
+
+  const mf = $("mf"), ms = $("ms");
+  if(mf){
+    mf.value = MF;
+    mf.oninput = e => { MF = e.target.value; renderMembers(members, managed, d); };
+  }
+  if(ms){
+    ms.value = MS;
+    ms.onchange = e => { MS = e.target.value; renderMembers(members, managed, d); };
+  }
+}
+
+function wireLivePanel(){
+  const scanBtn = $("scan-btn");
+  if(scanBtn) scanBtn.onclick = () => { scanActive = true; loadRoom(current).then(scanVoice); };
+  const leaveBtn = $("leave-btn");
+  if(leaveBtn) leaveBtn.onclick = () => setMode("observer");
+  const audioEnable = $("audio-enable");
+  if(audioEnable) audioEnable.onclick = async () => {
+    if(!trtcClient) return;
+    const resumes = autoplayResumes.splice(0);
+    for(const resume of resumes){
+      try { await resume(); } catch(e){ console.warn("resume audio", e); }
+    }
+    try { await trtcClient.muteRemoteAudio("*", false); } catch(e){}
+    Object.keys(remoteUsers).forEach(u => { try { trtcClient.muteRemoteAudio(u, false); } catch(e){} });
+    applyRemoteVolumes();
+    showToast("Audio enabled", "ok");
+  };
+  const micBtn = $("mic-btn");
+  if(micBtn) micBtn.onclick = toggleMic;
+  const vol = $("audio-volume");
+  if(vol){
+    vol.value = Math.round(audioVolume * 100);
+    vol.oninput = e => {
+      audioVolume = parseInt(e.target.value, 10) / 100;
+      const lbl = $("audio-vol-label");
+      if(lbl) lbl.textContent = e.target.value + "%";
+      if(trtcClient && trtcClient.muteRemoteAudio){
+        try { trtcClient.muteRemoteAudio("*", false); } catch(e){}
+        Object.keys(remoteUsers).forEach(u => { try { trtcClient.muteRemoteAudio(u, false); } catch(e){} });
+      }
+      applyRemoteVolumes();
+    };
+  }
+
+  const musicFile = $("music-file");
+  if(musicFile) musicFile.onchange = e => selectMusicFile(e.target.files[0]);
+
+  const musicPlay = $("music-play");
+  if(musicPlay) musicPlay.onclick = () => (musicPlaying ? stopMusic() : playMusic());
+
+  const musicLoopEl = $("music-loop");
+  if(musicLoopEl) musicLoopEl.onchange = e => { musicLoop = e.target.checked; if(musicElement) musicElement.loop = musicLoop; };
+
+  const musicVol = $("music-volume");
+  if(musicVol){
+    musicVol.value = Math.round(musicVolume * 100);
+    musicVol.oninput = e => {
+      musicVolume = parseInt(e.target.value, 10) / 100;
+      const lbl = $("music-vol-label");
+      if(lbl) lbl.textContent = e.target.value + "%";
+      if(musicGainNode) musicGainNode.gain.value = musicVolume;
+    };
+  }
+  updateNetPill();
+}
+
+function stat(k, v, sub){
+  return '<div class="stat"><div class="stat-k">' + k + '</div><div class="stat-v">'
+    + v + (sub ? '<span>' + sub + '</span>' : '') + '</div></div>';
+}
+
+function renderMembers(members, managed, d){
+  const q = MF.trim().toLowerCase();
+  let list = members.filter(m => {
+    if(!q) return true;
+    return String(m.nickname||"").toLowerCase().includes(q) || String(m.userId).includes(q);
+  });
+
+  if(MS === "wealth") list = list.slice().sort((a,b) => lvl(b.wealth) - lvl(a.wealth));
+  if(MS === "charm")  list = list.slice().sort((a,b) => lvl(b.charm) - lvl(a.charm));
+  if(MS === "level")  list = list.slice().sort((a,b) => lvl(b.grow) - lvl(a.grow));
+
+  const grid = $("mgrid");
+  if(!grid) return;
+  if(!list.length){
+    grid.innerHTML = '<div class="empty" style="grid-column:1/-1">Nobody matches that filter</div>';
+    return;
+  }
+
+  grid.innerHTML = list.map(m => {
+    const uid = String(m.userId);
+    const host = managed.has(uid);
+    const rv = remoteUsers[uid] || talkingUsers[uid];
+    const vol = userVolumes[uid] || (rv && rv.volume) || 0;
+    const onMic = talkingUsers.hasOwnProperty(uid) || remoteUsers.hasOwnProperty(uid);
+    const isTalking = onMic && vol >= SPEAK_THRESHOLD;
+    const sexCls = m.sex == 1 ? "m" : (m.sex == 2 ? "f" : "");
+    const sexIco = m.sex == 1 ? "♂" : (m.sex == 2 ? "♀" : "·");
+    const g = lvl(m.grow), c = lvl(m.charm), w = lvl(m.wealth);
+    let badges = "";
+    if(m.vipType > 0) badges += '<span class="bdg vip">VIP' + m.vipType + '</span>';
+    if(host) badges += '<span class="bdg host">host</span>';
+    if(m.noble) badges += '<span class="bdg"><img src="' + esc(m.noble) + '" alt="" loading="lazy"></span>';
+    if(g) badges += '<span class="bdg">Lv' + g + '</span>';
+    if(c) badges += '<span class="bdg">Charm ' + c + '</span>';
+    if(w) badges += '<span class="bdg">Wealth ' + w + '</span>';
+    if(m.is_mystery) badges += '<span class="bdg mystery">mystery</span>';
+    if(isTalking) badges += '<span class="bdg talk">speaking</span>';
+    else if(onMic) badges += '<span class="bdg">on mic</span>';
+
+    return '<div class="member' + (host ? " host" : "") + (isTalking ? " talking" : "") + '">'
+      + '<div class="avatar-wrap">'
+      +   '<img class="avatar" loading="lazy" src="' + esc(m.avatar||"") + '" alt="" '
+      +   'onerror="this.style.opacity=.2">'
+      +   (sexCls ? '<span class="sex ' + sexCls + '">' + sexIco + '</span>' : '')
+      + '</div>'
+      + '<div class="member-body">'
+      +   '<div class="member-name" dir="auto">' + esc(m.nickname || initials(m.nickname)) + '</div>'
+      +   '<div class="member-meta"><span class="uid" data-copy="' + esc(uid) + '" data-copylabel="User ID" title="Copy user ID">#' + esc(uid) + '</span>'
+      +     (m.age ? '<span>·</span><span>' + esc(m.age) + 'y</span>' : '')
+      +   '</div>'
+      +   '<div class="badges">' + badges + '</div>'
+      + '</div>'
+      + '<button class="copy" data-copy="' + esc(uid) + '" data-copylabel="User ID" title="Copy user ID">' + ICON.copy + '</button>'
+      + '<button class="btn danger sm" data-kick="' + esc(uid) + '" title="Kick out for 10 minutes">Kick</button>'
+      + '<button class="btn warn sm" data-blacklist="' + esc(uid) + '" title="Add to room blacklist">Ban</button>'
+      + '</div>';
+  }).join("");
+}
+
+async function kickUser(userId){
+  const ok = await runModeration("kick", userId, "600");
+  if(ok){
+    if(scanActive) await scanVoice();
+  }
+}
+
+async function blacklistUser(userId){
+  await runModeration("ban", userId, "600");
+}
+
+function renderTalkingUsers(){
+  const el = $("talkers");
+  const status = $("voice-status");
+  if(!el) return;
+  const keys = Object.keys(talkingUsers);
+  if(keys.length === 0){
+    el.innerHTML = '<span class="muted">No one is on mic right now.</span>';
+    if(status) status.textContent = "Voice scan complete — no active speakers.";
+    return;
+  }
+  let speaking = 0;
+  el.innerHTML = keys.map(uid => {
+    const info = talkingUsers[uid] || {};
+    const isInvisible = !info.inRoom;
+    const vol = Math.max(0, Math.min(100, info.volume || 0));
+    const isSpeaking = vol >= SPEAK_THRESHOLD;
+    if(isSpeaking) speaking++;
+    let html = '<div class="talker' + (isInvisible ? " inv" : "") + (isSpeaking ? " speaking" : "") + '">'
+      + '<span class="dot"></span>'
+      + '<span class="tname" dir="auto">' + esc(info.name || uid) + '</span>'
+      + (isInvisible ? '<span class="tuid">invisible</span>' : '')
+      + '<span class="tuid" data-copy="' + esc(uid) + '" data-copylabel="Mic ID" title="Copy mic ID">' + esc(uid) + '</span>'
+      + '<span class="meter"><i style="width:' + vol + '%"></i></span>'
+      + '<button class="copy" data-copy="' + esc(uid) + '" data-copylabel="Mic ID" title="Copy mic ID">' + ICON.copy + '</button>';
+    if(isInvisible){
+      html += '<button class="btn danger sm" onclick="kickUser(\'' + esc(uid) + '\')">Kick</button>';
+    }
+    html += '</div>';
+    return html;
+  }).join("");
+  if(status) status.textContent = speaking
+    ? speaking + " speaking · " + keys.length + " in voice"
+    : keys.length + " in voice · nobody speaking right now";
+}
+
+function renderRemoteUsers(){
+  const el = $("voice-users");
+  if(el){
+    const keys = Object.keys(remoteUsers);
+    if(!connected && !connecting){
+      el.innerHTML = "";
+    } else {
+      const parts = [];
+      if(micLive && localVolume >= SPEAK_THRESHOLD){
+        parts.push('<div class="talker speaking"><span class="dot"></span>'
+          + '<span class="tname">You</span><span class="tuid">mic</span>'
+          + '<span class="meter"><i style="width:' + Math.min(100, localVolume) + '%"></i></span></div>');
+      }
+      keys.forEach(uid => {
+        const u = remoteUsers[uid] || {};
+        const invisible = !currentMemberIds.has(uid);
+        const name = currentMemberNames[uid] || u.name || uid;
+        const vol = Math.max(0, Math.min(100, userVolumes[uid] || u.volume || 0));
+        const speaking = vol >= SPEAK_THRESHOLD;
+        parts.push('<div class="talker' + (invisible ? " inv" : "") + (speaking ? " speaking" : "") + '">'
+          + '<span class="dot"></span>'
+          + '<span class="tname" dir="auto">' + esc(name) + '</span>'
+          + (invisible ? '<span class="tuid">invisible</span>' : '')
+          + '<span class="tuid" data-copy="' + esc(uid) + '" data-copylabel="Mic ID" title="Copy mic ID">' + esc(uid) + '</span>'
+          + '<span class="meter"><i style="width:' + vol + '%"></i></span>'
+          + '<button class="copy" data-copy="' + esc(uid) + '" data-copylabel="Mic ID" title="Copy mic ID">' + ICON.copy + '</button>'
+          + '</div>');
+      });
+      el.innerHTML = parts.length
+        ? parts.join("")
+        : '<span class="muted">No one else in voice yet.</span>';
+    }
+  }
+  renderMixer();
+  const st = $("live-status");
+  if(st && connected){
+    const keys = Object.keys(remoteUsers);
+    const n = keys.filter(uid => (userVolumes[uid] || 0) >= SPEAK_THRESHOLD).length
+      + ((micLive && localVolume >= SPEAK_THRESHOLD) ? 1 : 0);
+    st.textContent = n
+      ? n + " speaking now"
+      : (mode === "talk"
+          ? "Your mic is live in the room. Everyone in the channel can hear you."
+          : "Receiving room audio. Your mic is closed.");
+  }
+}
+
+function renderMixer(){
+  const el = $("mixer");
+  if(!el) return;
+  const ids = Object.keys(remoteUsers);
+  const sig = ids.join(",");
+  if(sig === mixerSig) return;
+  mixerSig = sig;
+  if(!ids.length){ el.innerHTML = ""; return; }
+  el.innerHTML = '<div class="hint" style="margin:0 0 2px">Per-person volume — boost anyone who sounds quiet.</div>'
+    + ids.map(uid => {
+      const name = currentMemberNames[uid] || uid;
+      const g = userGain[uid] != null ? userGain[uid] : 100;
+      return '<div class="mix-row">'
+        + '<span class="mix-name" dir="auto">' + esc(name) + '</span>'
+        + '<span class="mix-id" data-copy="' + esc(uid) + '" data-copylabel="Mic ID" title="Copy mic ID">#' + esc(uid) + '</span>'
+        + '<input type="range" class="uvol" data-uid="' + esc(uid) + '" min="0" max="200" value="' + g + '">'
+        + '<span class="mix-val" id="mixval-' + esc(uid) + '">' + g + '%</span>'
+        + '</div>';
+    }).join("");
+}
+
+document.addEventListener("input", (e) => {
+  const r = e.target.closest(".uvol");
+  if(!r) return;
+  const uid = r.getAttribute("data-uid");
+  const val = parseInt(r.value, 10);
+  userGain[uid] = val;
+  const lbl = $("mixval-" + uid);
+  if(lbl) lbl.textContent = val + "%";
+  if(trtcClient && trtcClient.setRemoteAudioVolume){
+    try { trtcClient.setRemoteAudioVolume(uid, val); } catch(e){}
+  }
+});
+
+function applyRemoteVolumes(){
+  if(!trtcClient || !trtcClient.setRemoteAudioVolume) return;
+  try { trtcClient.setRemoteAudioVolume("*", audioVolume * 100); } catch(e){}
+  Object.keys(userGain).forEach(uid => {
+    try { trtcClient.setRemoteAudioVolume(uid, userGain[uid]); } catch(e){}
+  });
+}
+
+function updateNetPill(){
+  const pill = $("net-pill");
+  if(!pill) return;
+  if(!netQuality){
+    pill.textContent = "net —";
+    pill.className = "pill net";
+    return;
+  }
+  const up = Number(netQuality.uplinkNetworkQuality) || 0;
+  const down = Number(netQuality.downlinkNetworkQuality) || 0;
+  const worst = Math.max(up, down);
+  const names = ["unknown","excellent","good","poor","bad","very bad","offline"];
+  pill.textContent = "net " + (names[worst] || "—");
+  pill.className = "pill net " + (worst <= 2 ? "ok" : worst <= 3 ? "warn" : "bad");
+}
+
+async function setMode(next){
+  if(next === mode) return;
+  if(next === "observer") await stopMusic();
+  if(connected || connecting) await leaveVoice();
+  mode = next;
+  scanActive = false;
+  if(current) await loadRoom(current);
+  if(mode === "listen" || mode === "talk") await joinVoice(mode === "talk");
+}
+
+/* ---------------- audio graph ---------------- */
+async function ensureAudioGraph() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    micGainNode = audioCtx.createGain();
+    micGainNode.gain.value = V.micGain;
+    musicGainNode = audioCtx.createGain();
+    musicGainNode.gain.value = musicVolume;
+    musicGainNode.connect(audioCtx.destination);
+  }
+  await audioCtx.resume().catch(() => {});
+  ensurePublishDest();
+  return audioCtx;
+}
+
+function ensurePublishDest() {
+  const track = publishDest && publishDest.stream.getAudioTracks()[0];
+  if (track && track.readyState === "live") return publishDest;
+  if (publishDest) {
+    try { micGainNode && micGainNode.disconnect(publishDest); } catch(e){}
+    try { musicGainNode && musicGainNode.disconnect(publishDest); } catch(e){}
+  }
+  publishDest = audioCtx.createMediaStreamDestination();
+  micGainNode.connect(publishDest);
+  musicGainNode.connect(publishDest);
+  return publishDest;
+}
+
+function micConstraints(){
+  const stereo = V.quality.indexOf("stereo") !== -1;
+  return {
+    audio: {
+      echoCancellation: !!V.ec,
+      noiseSuppression: !!V.ns,
+      autoGainControl: !!V.agc,
+      channelCount: { ideal: stereo ? 2 : 1 },
+      sampleRate: { ideal: 48000 },
+      latency: { ideal: 0.01 }
+    },
+    video: false
+  };
+}
+
+async function attachMic() {
+  await ensureAudioGraph();
+  if (micSourceNode) return;
+  micStream = await navigator.mediaDevices.getUserMedia(micConstraints());
+  micSourceNode = audioCtx.createMediaStreamSource(micStream);
+  micSourceNode.connect(micGainNode);
+  micGainNode.gain.value = V.micGain;
+}
+
+function attachMusicSource() {
+  if (!musicElement || musicSourceNode || !audioCtx || !musicGainNode) return;
+  try {
+    musicSourceNode = audioCtx.createMediaElementSource(musicElement);
+    musicSourceNode.connect(musicGainNode);
+  } catch (e) {
+    console.warn("music source unavailable:", e);
+  }
+}
+
+async function startPublishing(){
+  const track = ensurePublishDest().stream.getAudioTracks()[0];
+  const base = {
+    audioTrack: track,
+    profile: V.quality,
+    echoCancellation: !!V.ec,
+    autoGainControl: !!V.agc,
+    noiseSuppression: !!V.ns
+  };
+  try {
+    await trtcClient.startLocalAudio({ option: base });
+  } catch(e) {
+    console.warn("startLocalAudio with profile failed, retrying plain", e && e.message);
+    try { await trtcClient.stopLocalAudio(); } catch(_){}
+    await trtcClient.startLocalAudio({ option: { audioTrack: track } });
+  }
+}
+
+async function applyVoiceSettings(){
+  saveVoice();
+  if(micGainNode) micGainNode.gain.value = V.micGain;
+  if(trtcClient && connected){
+    try {
+      await trtcClient.updateLocalAudio({ option: {
+        echoCancellation: !!V.ec, autoGainControl: !!V.agc, noiseSuppression: !!V.ns
+      }});
+    } catch(e){}
+    if(micLive){
+      try {
+        await trtcClient.stopLocalAudio();
+        await startPublishing();
+        micLive = true;
+      } catch(e){ console.warn("restart local audio", e); }
+    }
+  }
+  if(current) renderMembersFromCache();
+}
+
+async function joinVoice(withMic){
+  if(!current) return;
+  connecting = true;
+  renderLiveState();
+
+  if(withMic){
+    try {
+      const earlyStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      earlyStream.getTracks().forEach(t => t.stop());
+      console.log("Mic permission granted");
+    } catch(permErr) {
+      console.error("Mic permission denied early:", permErr);
+      showToast("Microphone permission denied. Allow mic in browser settings.", "err");
+      mode = "listen";
+      connecting = false;
+      if(current) await loadRoom(current);
+      return;
+    }
+  }
+
+  let creds;
+  try{
+    const r = await fetch("/api/creds?room=" + encodeURIComponent(current));
+    creds = await r.json();
+  }catch(e){
+    connecting = false;
+    showToast("Could not get voice credentials: " + e.message, "err");
+    mode = "observer"; if(current) await loadRoom(current);
+    return;
+  }
+  if(creds.error && creds.code === "conflict"){
+    connecting = false;
+    const ok = await confirmAction({
+      title: "Your app is in this room",
+      body: creds.error + " Joining voice now will take over the session and kick your app out of the room. Continue?",
+      confirmText: "Join anyway",
+      cancelText: "Stay invisible",
+      danger: true
+    });
+    if(!ok){ mode = "observer"; if(current) await loadRoom(current); return; }
+    connecting = true;
+    try{
+      const r = await fetch("/api/creds?room=" + encodeURIComponent(current) + "&force=1");
+      creds = await r.json();
+    }catch(e){
+      connecting = false;
+      showToast("Could not get voice credentials: " + e.message, "err");
+      mode = "observer"; if(current) await loadRoom(current);
+      return;
+    }
+    if(creds.error){
+      connecting = false;
+      showToast(creds.error, "warn");
+      mode = "observer"; yieldNotice = creds.error; if(current) await loadRoom(current);
+      return;
+    }
+  } else if(creds.error){
+    connecting = false;
+    showToast(creds.error, "warn");
+    mode = "observer"; yieldNotice = creds.error; if(current) await loadRoom(current);
+    return;
+  }
+  if(!creds.userSig){
+    connecting = false;
+    showToast("Voice credentials missing — token may be rejected.", "err");
+    mode = "observer"; if(current) await loadRoom(current);
+    return;
+  }
+
+  try{
+    await loadTrtcSdk();
+    await new Promise(r => setTimeout(r, 200));
+  }catch(e){
+    connecting = false;
+    showToast("Failed to load voice SDK.", "err");
+    mode = "observer"; if(current) await loadRoom(current);
+    return;
+  }
+
+  const roomIdStr = String(creds.roomId);
+
+  const attempts = withMic ? [
+    { scene: "rtc", strRoomId: roomIdStr },
+    { scene: "live", role: "anchor", strRoomId: roomIdStr },
+    { scene: "live", role: "audience", strRoomId: roomIdStr },
+  ] : [
+    { scene: "live", role: "audience", strRoomId: roomIdStr },
+    { scene: "rtc", strRoomId: roomIdStr },
+    { scene: "live", role: "anchor", strRoomId: roomIdStr },
+  ];
+
+  let lastErr = null;
+  for(const attempt of attempts){
+    try{
+      if(trtcClient){ try{ trtcClient.destroy(); }catch(e){} trtcClient = null; }
+      trtcClient = TRTC.create();
+      wireClient();
+      const opts = { sdkAppId: creds.sdkAppId, userId: creds.userId, userSig: creds.userSig,
+        autoReceiveAudio: true, autoReceiveVideo: false, enableAutoPlayDialog: false };
+      if(attempt.roomId !== undefined) opts.roomId = attempt.roomId;
+      if(attempt.strRoomId !== undefined) opts.strRoomId = attempt.strRoomId;
+      opts.scene = attempt.scene;
+      if(attempt.role) opts.role = attempt.role;
+      if(V.vpnRelay) opts.proxy = { iceTransportPolicy: "relay" };
+      await trtcClient.enterRoom(opts);
+      lastErr = null;
+      break;
+    }catch(e){
+      lastErr = e;
+      console.warn("enterRoom failed", attempt, e && e.message);
+    }
+  }
+
+  if(lastErr){
+    connecting = false;
+    connected = false;
+    if(trtcClient){ try{ trtcClient.destroy(); }catch(e){} trtcClient = null; }
+    const hint = V.vpnRelay ? "" : " If you are on a VPN, enable VPN relay mode in Settings and try again.";
+    showToast("Join failed: " + (lastErr.message || lastErr) + hint, "err");
+    mode = "observer"; if(current) await loadRoom(current);
+    return;
+  }
+
+  connected = true;
+  connecting = false;
+  try { await trtcClient.muteRemoteAudio("*", false); } catch(e){ console.warn("muteRemoteAudio *", e); }
+  try { trtcClient.enableAudioVolumeEvaluation(200, true); } catch(e){ console.warn("volume evaluation", e); }
+  startAudioHeartbeat();
+  startConflictPoll();
+
+  if(withMic){
+    try{
+      await ensureAudioGraph();
+      await attachMic();
+      attachMusicSource();
+      micGainNode.gain.value = V.micGain;
+      await startPublishing();
+      micLive = true;
+    }catch(e){
+      micLive = false;
+      console.error("Mic error:", e && e.message, e);
+      showToast("Mic error: " + (e && e.message ? e.message : "blocked") + " — switched to Listen only.", "warn");
+      mode = "listen";
+    }
+  }
+  applyRemoteVolumes();
+  if(current) await loadRoom(current);
+}
+
+function wireClient(){
+  trtcClient.on(TRTC.EVENT.REMOTE_AUDIO_AVAILABLE, (event) => {
+    const uid = String(event.userId);
+    remoteUsers[uid] = remoteUsers[uid] || {};
+    try { trtcClient.muteRemoteAudio(uid, false); } catch(e){ console.warn("muteRemoteAudio", e); }
+    renderRemoteUsers();
+    if(current) renderMembersFromCache();
+  });
+  if(TRTC.EVENT.AUDIO_VOLUME){
+    trtcClient.on(TRTC.EVENT.AUDIO_VOLUME, (event) => {
+      const seen = new Set();
+      let local = 0;
+      (event.result || []).forEach(r => {
+        const uid = String(r.userId == null ? "" : r.userId);
+        const v = Math.max(0, Math.min(100, Number(r.volume) || 0));
+        if(uid === ""){ local = v; return; }
+        seen.add(uid);
+        userVolumes[uid] = v;
+        if(remoteUsers[uid]){
+          remoteUsers[uid].volume = v;
+          remoteUsers[uid].speaking = v >= SPEAK_THRESHOLD;
+        }
+      });
+      localVolume = local;
+      Object.keys(userVolumes).forEach(uid => {
+        if(!seen.has(uid)){
+          userVolumes[uid] = 0;
+          if(remoteUsers[uid]){ remoteUsers[uid].volume = 0; remoteUsers[uid].speaking = false; }
+        }
+      });
+      renderRemoteUsers();
+      if(current) renderMembersFromCache();
+    });
+  }
+  if(TRTC.EVENT.NETWORK_QUALITY){
+    trtcClient.on(TRTC.EVENT.NETWORK_QUALITY, (event) => {
+      netQuality = event;
+      updateNetPill();
+    });
+  }
+  if(TRTC.EVENT.AUTOPLAY_FAILED){
+    trtcClient.on(TRTC.EVENT.AUTOPLAY_FAILED, (event) => {
+      console.warn("autoplay failed", event);
+      if(event && event.resume){
+        autoplayResumes.push(event.resume);
+        Promise.resolve(event.resume()).catch(() => {});
+      }
+      showToast("Browser blocked autoplay — click Enable sound to hear the room.", "warn");
+    });
+  }
+  trtcClient.on(TRTC.EVENT.REMOTE_USER_ENTER, (event) => {
+    remoteUsers[String(event.userId)] = {};
+    renderRemoteUsers();
+    if(current) renderMembersFromCache();
+  });
+  if(TRTC.EVENT.REMOTE_USER_EXIT){
+    trtcClient.on(TRTC.EVENT.REMOTE_USER_EXIT, (event) => {
+      delete remoteUsers[String(event.userId)];
+      delete userVolumes[String(event.userId)];
+      mixerSig = "";
+      renderRemoteUsers();
+      if(current) renderMembersFromCache();
+    });
+  }
+  if(TRTC.EVENT.KICKED_OUT){
+    trtcClient.on(TRTC.EVENT.KICKED_OUT, async () => {
+      yieldNotice = "Voice session was taken over by your app — listening stopped automatically.";
+      showToast(yieldNotice, "warn");
+      await leaveVoice(true);
+      mode = "observer";
+      if(current) await loadRoom(current);
+    });
+  }
+}
+
+/* ---------------- music ---------------- */
+async function selectMusicFile(file) {
+  if (!file) return;
+  if (!file.type.startsWith("audio/") && !/\.mp3$/i.test(file.name)) {
+    showToast("Please select an MP3 file.", "warn");
+    return;
+  }
+  if (musicPlaying) await stopMusic();
+  if (musicSourceNode) { try { musicSourceNode.disconnect(); } catch(e){} musicSourceNode = null; }
+  if (musicObjectUrl) URL.revokeObjectURL(musicObjectUrl);
+  musicObjectUrl = URL.createObjectURL(file);
+  musicElement = new Audio();
+  musicElement.src = musicObjectUrl;
+  musicElement.loop = musicLoop;
+  musicElement.preload = "auto";
+  musicElement.onended = () => { musicPlaying = false; updateMusicUi(); };
+  musicElement.onerror = () => { showToast("Error loading MP3.", "warn"); };
+  musicFileName = file.name;
+  musicPlaying = false;
+  if (audioCtx && musicGainNode) attachMusicSource();
+  updateMusicUi();
+}
+
+async function playMusic() {
+  if (!musicElement) {
+    showToast("No MP3 selected.", "warn");
+    return;
+  }
+  try {
+    await ensureAudioGraph();
+    attachMusicSource();
+    if (!musicSourceNode) throw new Error("audio output unavailable");
+    await audioCtx.resume().catch(() => {});
+    await musicElement.play();
+    musicPlaying = true;
+    updateMusicUi();
+  } catch(e) {
+    showToast("Could not play music: " + (e.message || e), "warn");
+  }
+}
+
+async function stopMusic() {
+  if (musicElement) {
+    musicElement.pause();
+    musicElement.currentTime = 0;
+  }
+  musicPlaying = false;
+  updateMusicUi();
+}
+
+function updateMusicUi() {
+  const nameEl = $("music-name");
+  const playEl = $("music-play");
+  const volEl = $("music-vol-label");
+  const loopEl = $("music-loop");
+  const statusEl = $("music-status");
+  if(nameEl) nameEl.textContent = musicFileName || "No file selected";
+  if(playEl){
+    playEl.textContent = musicPlaying ? "Stop music" : "Play music";
+    playEl.disabled = !musicFileName;
+  }
+  if(volEl) volEl.textContent = Math.round(musicVolume * 100) + "%";
+  if(loopEl) loopEl.checked = musicLoop;
+  if(statusEl) statusEl.textContent = mode === "talk"
+    ? "Music is mixed with your mic and broadcast to the room."
+    : "Music plays on your speakers only. Use Talk mode to let the room hear it.";
+}
+
+function renderMembersFromCache(){
+  const now = Date.now();
+  if(now - renderCacheT < 400) return;
+  renderCacheT = now;
+  if(lastD) renderMembers(lastMembers, lastManaged, lastD);
+}
+
+function renderLiveState(){
+  const status = $("live-status");
+  const pill = document.querySelector(".panel .pill");
+  if(pill && connecting) pill.textContent = "connecting…";
+  if(status && connecting) status.textContent = "Joining the voice channel…";
+}
+
+async function stopPublishing() {
+  if (trtcClient && micLive) { try { await trtcClient.stopLocalAudio(); } catch(e){} }
+  micLive = false;
+  if (micSourceNode) { try { micSourceNode.disconnect(); } catch(e){} micSourceNode = null; }
+  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+}
+
+async function toggleMic(){
+  if(!trtcClient) return;
+  try{
+    if(!micSourceNode) await attachMic();
+    micLive = !micLive;
+    if(micGainNode) micGainNode.gain.value = micLive ? V.micGain : 0;
+  }catch(e){
+    showToast("Mic error: " + (e.message || e), "err");
+  }
+  if(current) await loadRoom(current);
+}
+
+async function leaveVoice(silent){
+  stopConflictPoll();
+  await stopPublishing();
+  if(trtcClient){
+    try{ trtcClient.enableAudioVolumeEvaluation(-1); }catch(e){}
+    try{ await trtcClient.exitRoom(); }catch(e){}
+    try{ trtcClient.destroy(); }catch(e){}
+    trtcClient = null;
+  }
+  connected = false;
+  connecting = false;
+  micLive = false;
+  remoteUsers = {};
+  userVolumes = {};
+  userGain = {};
+  mixerSig = "";
+  localVolume = 0;
+  netQuality = null;
+  autoplayResumes = [];
+  stopAudioHeartbeat();
+  fetch("/api/voice/state?audio=0", {keepalive: true}).catch(() => {});
+  if(!silent && current) await loadRoom(current);
+}
+
+/* The relay only knows audio is live because this page says so. Refresh the
+   flag while connected, and clear it on page hide so a closed or reloaded tab
+   never leaves Listen / voice scan locked behind "already active". */
+let audioHeartbeat = null;
+function startAudioHeartbeat(){
+  stopAudioHeartbeat();
+  fetch("/api/voice/state?audio=1", {keepalive: true}).catch(() => {});
+  audioHeartbeat = setInterval(() => {
+    fetch("/api/voice/state?audio=1", {keepalive: true}).catch(() => {});
+  }, 20000);
+}
+function stopAudioHeartbeat(){
+  if(audioHeartbeat){ clearInterval(audioHeartbeat); audioHeartbeat = null; }
+}
+window.addEventListener("pagehide", () => {
+  stopAudioHeartbeat();
+  try { navigator.sendBeacon("/api/voice/state?audio=0"); } catch(e) {
+    fetch("/api/voice/state?audio=0", {keepalive: true}).catch(() => {});
+  }
+});
+
+async function scanVoice(){
+  if(!current) return;
+  const el = $("talkers");
+  const status = $("voice-status");
+  if(el) el.innerHTML = '<span class="spinner"></span> Scanning voice channel…';
+  if(status) status.textContent = "Joining the voice channel briefly…";
+  try{
+    let url = "/api/voice?room=" + encodeURIComponent(current);
+    let r = await fetch(url);
+    let d = await r.json();
+    if(d.error && d.code === "conflict"){
+      const ok = await confirmAction({
+        title: "Voice scan needs the channel",
+        body: d.error + " Scanning joins the voice channel briefly and will kick your app session. Continue?",
+        confirmText: "Scan anyway",
+        cancelText: "Cancel",
+        danger: true
+      });
+      if(!ok){
+        if(status) status.textContent = "Paused: your app is in this room.";
+        if(el) el.innerHTML = '<span class="muted">Voice scan paused.</span>';
+        return;
+      }
+      url = "/api/voice?room=" + encodeURIComponent(current) + "&force=1";
+      r = await fetch(url);
+      d = await r.json();
+    }
+    if(d.error){
+      if(status) status.textContent = d.error;
+      if(el) el.innerHTML = '<span class="muted">' + esc(d.error) + '</span>';
+      return;
+    }
+    talkingUsers = {};
+    for(const u of (d.users || [])) talkingUsers[u.userId] = { name: u.name, inRoom: u.inRoom, volume: u.volume || 0 };
+    renderTalkingUsers();
+  }catch(e){
+    if(status) status.textContent = "Relay error: " + e.message;
+  }
+}
+
+async function loadTrtcSdk(){
+  if(window.TRTC) return true;
+  const load = (src) => new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.onload = () => resolve(true);
+    s.onerror = () => reject(new Error("Failed to load " + src));
+    document.head.appendChild(s);
+  });
+  try{
+    await load("/sdk/trtc.js");
+  }catch(e){
+    await load("https://unpkg.com/trtc-sdk-v5@5.20.1/trtc.js");
+  }
+  return true;
+}
+
+function startConflictPoll(){
+  stopConflictPoll();
+  let wasInRoom = false;
+  (async () => {
+    try {
+      const r = await fetch("/api/inroom?groupId=" + encodeURIComponent(current));
+      const d = await r.json();
+      wasInRoom = !!d.listed;
+    } catch(e) {}
+  })();
+  conflictTimer = setInterval(async () => {
+    if(!connected || !current) return;
+    try{
+      const r = await fetch("/api/inroom?groupId=" + encodeURIComponent(current));
+      const d = await r.json();
+      if(d.listed && !wasInRoom){
+        yieldNotice = "Your app joined this room — voice released so your session is not kicked.";
+        showToast(yieldNotice, "warn");
+        await leaveVoice(true);
+        mode = "observer";
+        if(current) await loadRoom(current);
+      }
+      wasInRoom = !!d.listed;
+    }catch(e){}
+  }, 6000);
+}
+function stopConflictPoll(){
+  if(conflictTimer){ clearInterval(conflictTimer); conflictTimer = null; }
+}
+
+/* ---------------- settings / network ---------------- */
+function fillSettings(){
+  const q = $("voice-quality"); if(q) q.value = V.quality;
+  const ns = $("set-ns"); if(ns) ns.checked = !!V.ns;
+  const agc = $("set-agc"); if(agc) agc.checked = !!V.agc;
+  const ec = $("set-ec"); if(ec) ec.checked = !!V.ec;
+  const relay = $("set-relay"); if(relay) relay.checked = !!V.vpnRelay;
+  const gain = $("mic-gain"); if(gain) gain.value = Math.round(V.micGain * 100);
+  const gl = $("mic-gain-label"); if(gl) gl.textContent = Math.round(V.micGain * 100) + "%";
+  fillNet();
+}
+function fillNet(){
+  const c = $("net-country"); if(c) c.value = NET.country || "";
+  const tz = $("net-tz"); if(tz) tz.value = NET.tz || "";
+  const off = $("net-offset"); if(off) off.value = NET.tz_offset || "";
+  const lang = $("net-lang"); if(lang) lang.value = NET.lang || "";
+  const proxy = $("net-proxy"); if(proxy) proxy.value = NET.proxy || "";
+}
+async function loadNet(){
+  try{
+    const r = await fetch("/api/net");
+    const d = await r.json();
+    if(d.net) NET = Object.assign(NET, d.net);
+  }catch(e){}
+  fillNet();
+}
+function readVoiceForm(){
+  V.quality = $("voice-quality").value;
+  V.ns = $("set-ns").checked;
+  V.agc = $("set-agc").checked;
+  V.ec = $("set-ec").checked;
+  V.vpnRelay = $("set-relay").checked;
+  V.micGain = parseInt($("mic-gain").value, 10) / 100;
+  applyVoiceSettings();
+}
+async function testNet(){
+  const st = $("net-status");
+  if(st){ st.className = "net-status"; st.textContent = "Testing…"; }
+  try{
+    const r = await fetch("/api/net/test");
+    const d = await r.json();
+    if(st){
+      st.className = "net-status " + (d.ok ? "ok" : "bad");
+      st.textContent = d.ok
+        ? "OK · " + d.ms + " ms · " + d.rooms + " rooms · country " + (d.net && d.net.country)
+        : "Failed · errCode " + d.errCode + " · " + (d.msg || "no reply");
+    }
+    showToast(d.ok ? "Network OK · " + d.ms + " ms" : "Network test failed", d.ok ? "ok" : "err");
+  }catch(e){
+    if(st){ st.className = "net-status bad"; st.textContent = "Test error: " + e.message; }
+  }
+}
+async function saveNet(){
+  const body = {
+    country: $("net-country").value.trim(),
+    tz: $("net-tz").value.trim(),
+    tz_offset: $("net-offset").value.trim(),
+    lang: $("net-lang").value.trim(),
+    proxy: $("net-proxy").value.trim()
+  };
+  const st = $("net-status");
+  if(st){ st.className = "net-status"; st.textContent = "Saving…"; }
+  try{
+    const r = await fetch("/api/net", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body) });
+    const d = await r.json();
+    if(d.net) NET = Object.assign(NET, d.net);
+    if(st){ st.className = "net-status ok"; st.textContent = "Saved. Country " + NET.country + " · " + NET.tz + "."; }
+    showToast("Network identity saved", "ok");
+    await loadRooms();
+    if(current) await loadRoom(current);
+  }catch(e){
+    if(st){ st.className = "net-status bad"; st.textContent = "Save error: " + e.message; }
+  }
+}
+
+async function lookupUser(){
+  const inp = $("user-id-input");
+  const st = $("user-status");
+  const box = $("user-result");
+  const uid = inp ? inp.value.trim() : "";
+  if(!/^\d+$/.test(uid)){ if(st) st.textContent = "Enter a numeric user ID."; return; }
+  if(st) st.textContent = "Looking up…";
+  if(box) box.innerHTML = '<div class="hint"><span class="spinner"></span> Fetching profile…</div>';
+  try{
+    const r = await fetch("/api/user/lookup?uid=" + encodeURIComponent(uid));
+    const d = await r.json();
+    if(!d.ok){
+      if(st) st.textContent = d.error || "Not found.";
+      if(box) box.innerHTML = "";
+      return;
+    }
+    if(st) st.textContent = "Source: " + (d.source || "api");
+    const u = d.user || {};
+    const room = d.room || null;
+    const name = u.nickname || u.user_nickname || u.name || ("User " + uid);
+    const avatar = u.avatar || u.head_img || "";
+    const idv = u.uid || u.id || uid;
+    const voice = d.voice_uid || u.voice_uid || 0;
+    const rows = [
+      ["ID", idv], ["UID field", u.uid || "-"], ["Voice/room", voice || "none"],
+      ["VIP", u.vip_level != null ? u.vip_level : "-"], ["S-VIP", u.svip_level != null ? u.svip_level : "-"],
+      ["Sex", u.sex != null ? u.sex : "-"], ["Country", (u.country_info && u.country_info.name) || u.country_code || "-"],
+      ["Followers", u.fans_count != null ? u.fans_count : "-"], ["Following", u.follow_count != null ? u.follow_count : "-"]
+    ];
+    let html = '<div class="lookup-result">'
+      + '<div class="lr-head">'
+      + (avatar ? '<img class="lr-avatar" src="' + esc(avatar) + '" alt="">' : '<div class="lr-avatar"></div>')
+      + '<div><div class="lr-name" dir="auto">' + esc(name) + '</div>'
+      + '<div class="lr-meta">ID <code>' + esc(idv) + '</code>' + (u.signature ? ' · <span dir="auto">' + esc(u.signature) + '</span>' : '') + '</div></div>'
+      + '</div>'
+      + '<div class="lr-grid">' + rows.map(x => '<div class="lr-kv"><b>' + esc(x[1]) + '</b><span>' + esc(x[0]) + '</span></div>').join("") + '</div>';
+    if(voice && Number(voice) > 0){
+      html += '<div class="pw-box"><b>In room now</b><br>voice_uid / room: <code>' + esc(voice) + '</code>';
+      if(room){
+        html += ' · <span dir="auto">' + esc(room.name || room.voice_name || "") + '</span>';
+      }
+      html += ' <button class="btn sm" id="user-open-room">Open room</button></div>';
+    } else {
+      html += '<div class="hint" style="margin-top:8px">Not currently in a voice room (voice_uid is 0/empty).</div>';
+    }
+    html += '</div>';
+    if(box) box.innerHTML = html;
+    const ob = $("user-open-room");
+    if(ob) ob.onclick = () => { const rid = String(voice); $("user-modal").style.display = "none"; if(/^\d+$/.test(rid)) select(rid); };
+  }catch(e){
+    if(st) st.textContent = "Error: " + e.message;
+    if(box) box.innerHTML = "";
+  }
+}
+
+async function resolveSpecial(){
+  const inp = $("resolve-input");
+  const st = $("resolve-status");
+  const box = $("resolve-result");
+  const kw = inp ? inp.value.trim() : "";
+  if(!kw){ if(st) st.textContent = "Enter a special ID, room # or nickname."; return; }
+  if(st) st.textContent = "Resolving…";
+  if(box) box.innerHTML = '<div class="hint"><span class="spinner"></span> Searching…</div>';
+  try{
+    const r = await fetch("/api/resolve?keyword=" + encodeURIComponent(kw));
+    const d = await r.json();
+    if(!d.ok || !d.rows || !d.rows.length){
+      if(st) st.textContent = (d && d.error) || "No match found.";
+      if(box) box.innerHTML = "";
+      return;
+    }
+    if(st) st.textContent = "Matched " + d.rows.length + " row(s).";
+    let html = '<div class="lookup-result">';
+    for(const row of d.rows){
+      const name = row.nickname || ("User " + row.real_user_id);
+      const roomsHtml = row.rooms.map(rm =>
+        '<div class="lr-kv"><b>' + esc(rm.id) + '</b><span>' + esc(rm.name || "") +
+        (rm.nice_number ? ' · special ' + esc(rm.nice_number) : '') + '</span></div>').join("");
+      html += '<div class="lr-grid"><div class="lr-kv"><b>' + esc(row.real_user_id) + '</b><span>real user id</span></div>'
+        + '<div class="lr-kv"><b>' + esc(row.special) + '</b><span>special id</span></div>'
+        + '<div class="lr-kv"><b>' + esc(name) + '</b><span>nickname</span></div>' + roomsHtml + '</div>';
+    }
+    html += '<div class="pw-box" style="margin-top:8px"><b>Use the real user id</b> for find-user / kick / gift.';
+    html += '<button class="btn sm" id="resolve-lookup-real">Lookup real user in webui</button></div>';
+    html += '</div>';
+    if(box) box.innerHTML = html;
+    const ob = $("resolve-lookup-real");
+    if(ob) ob.onclick = () => {
+      const rid = d.rows[0].real_user_id;
+      $("resolve-modal").style.display = "none";
+      const m = $("user-modal"); if(m){ m.style.display = "grid"; const i = $("user-id-input"); if(i){ i.value = String(rid); i.focus(); } }
+    };
+  }catch(e){
+    if(st) st.textContent = "Error: " + e.message;
+    if(box) box.innerHTML = "";
+  }
+}
+
+function openUserModal(prefill){
+  const m = $("user-modal"); if(!m) return;
+  m.style.display = "grid";
+  if(prefill != null){ const inp = $("user-id-input"); if(inp) inp.value = String(prefill); }
+  const st = $("user-status"); if(st) st.textContent = "";
+  const box = $("user-result"); if(box) box.innerHTML = "";
+  const inp = $("user-id-input"); if(inp) inp.focus();
+}
+
+/* ---------------- global bindings ---------------- */
+const qEl = $("q"); if(qEl) qEl.oninput = renderRooms;
+const refreshEl = $("refresh"); if(refreshEl) refreshEl.onclick = async () => {
+  await loadRooms();
+  if(current) await loadRoom(current);
+};
+
+const goBtn = $("room-go-btn"); if(goBtn) goBtn.onclick = async () => {
+  const v = $("room-id-input").value.trim();
+  if(!v || !/^\d+$/.test(v)){ showToast("Enter a numeric room ID", "warn"); return; }
+  await select(v);
+};
+const roomInput = $("room-id-input"); if(roomInput) roomInput.addEventListener("keydown", (e) => {
+  if(e.key === "Enter"){ e.preventDefault(); goBtn.click(); }
+});
+
+const tokenBtn = $("token-btn"); if(tokenBtn) tokenBtn.onclick = () => {
+  $("token-modal").style.display = "grid";
+  $("token-input").value = "";
+  $("token-status").textContent = "";
+};
+const tokenCancel = $("token-cancel"); if(tokenCancel) tokenCancel.onclick = () => { $("token-modal").style.display = "none"; };
+const tokenX = $("token-x"); if(tokenX) tokenX.onclick = () => { $("token-modal").style.display = "none"; };
+const tokenModal = $("token-modal"); if(tokenModal) tokenModal.onclick = (e) => { if(e.target.id === "token-modal") $("token-modal").style.display = "none"; };
+const tokenSave = $("token-save"); if(tokenSave) tokenSave.onclick = async () => {
+  const t = $("token-input").value.trim();
+  if(!t){ $("token-status").textContent = "Paste a token first."; return; }
+  $("token-status").textContent = "Verifying…";
+  try{
+    const r = await fetch("/api/token", { method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ token: t }) });
+    const d = await r.json();
+    if(!r.ok){ $("token-status").textContent = d.error || "Rejected."; return; }
+    $("token-status").textContent = "Saved — uid " + d.uid + " (" + (d.nickname || "") + ")";
+    $("token-modal").style.display = "none";
+    showToast("Token updated for uid " + d.uid, "ok");
+    await loadRooms();
+    if(current) await loadRoom(current);
+  }catch(e){
+    $("token-status").textContent = "Error: " + e.message;
+  }
+};
+
+const userBtn = $("user-btn"); if(userBtn) userBtn.onclick = () => openUserModal("");
+const userX = $("user-x"); if(userX) userX.onclick = () => { $("user-modal").style.display = "none"; };
+const userClose = $("user-close"); if(userClose) userClose.onclick = () => { $("user-modal").style.display = "none"; };
+const userModal = $("user-modal"); if(userModal) userModal.onclick = (e) => { if(e.target.id === "user-modal") $("user-modal").style.display = "none"; };
+const userFindBtn = $("user-find-btn"); if(userFindBtn) userFindBtn.onclick = lookupUser;
+const userIdInput = $("user-id-input"); if(userIdInput) userIdInput.addEventListener("keydown", (e) => { if(e.key === "Enter"){ e.preventDefault(); lookupUser(); } });
+
+const resolveBtn = $("resolve-btn"); if(resolveBtn) resolveBtn.onclick = () => { $("resolve-modal").style.display = "grid"; };
+const resolveX = $("resolve-x"); if(resolveX) resolveX.onclick = () => { $("resolve-modal").style.display = "none"; };
+const resolveClose = $("resolve-close"); if(resolveClose) resolveClose.onclick = () => { $("resolve-modal").style.display = "none"; };
+const resolveModal = $("resolve-modal"); if(resolveModal) resolveModal.onclick = (e) => { if(e.target.id === "resolve-modal") $("resolve-modal").style.display = "none"; };
+const resolveFindBtn = $("resolve-find-btn"); if(resolveFindBtn) resolveFindBtn.onclick = resolveSpecial;
+const resolveInput = $("resolve-input"); if(resolveInput) resolveInput.addEventListener("keydown", (e) => { if(e.key === "Enter"){ e.preventDefault(); resolveSpecial(); } });
+
+const autoEl = $("auto"); if(autoEl) autoEl.onclick = () => {
+  auto = !auto;
+  autoEl.className = "btn" + (auto ? " on" : "");
+  autoEl.innerHTML = (auto ? '<span class="pulse"></span>' : "") + "Auto";
+};
+
+const settingsBtn = $("settings-btn"); if(settingsBtn) settingsBtn.onclick = async () => {
+  await loadNet();
+  fillSettings();
+  $("settings-modal").style.display = "grid";
+};
+const settingsClose = () => { $("settings-modal").style.display = "none"; };
+const settingsX = $("settings-x"); if(settingsX) settingsX.onclick = settingsClose;
+const settingsDone = $("settings-done"); if(settingsDone) settingsDone.onclick = settingsClose;
+const settingsModal = $("settings-modal"); if(settingsModal) settingsModal.onclick = (e) => { if(e.target.id === "settings-modal") settingsClose(); };
+
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.onclick = () => {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("on"));
+    tab.classList.add("on");
+    $("tab-voice").hidden = tab.dataset.tab !== "voice";
+    $("tab-network").hidden = tab.dataset.tab !== "network";
+  };
+});
+
+["voice-quality","set-ns","set-agc","set-ec","set-relay","mic-gain"].forEach(id => {
+  const el = $(id);
+  if(!el) return;
+  el.addEventListener("change", readVoiceForm);
+  if(id === "mic-gain") el.addEventListener("input", (e) => {
+    const gl = $("mic-gain-label");
+    if(gl) gl.textContent = e.target.value + "%";
+  });
+});
+const netTestBtn = $("net-test"); if(netTestBtn) netTestBtn.onclick = testNet;
+const netSaveBtn = $("net-save"); if(netSaveBtn) netSaveBtn.onclick = saveNet;
+
+function tick(){
+  if(!auto || document.hidden) return;
+  if(connected || connecting) return;
+  loadRooms();
+  if(current) loadRoom(current);
+}
+
+loadNet();
+loadRooms().then(() => {
+  if(ROOMS.length && !current) select(String(ROOMS[0].groupId));
+});
+setInterval(tick, 10000);
+document.addEventListener("visibilitychange", () => { if(!document.hidden) tick(); });
+</script>
+</body>
+</html>
