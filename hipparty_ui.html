@@ -775,7 +775,7 @@ const VOICE_DEFAULTS = { quality:"high", ns:true, agc:true, ec:true, micGain:1.0
 let V = Object.assign({}, VOICE_DEFAULTS);
 try { Object.assign(V, JSON.parse(localStorage.getItem("hp_voice_v1") || "{}")); } catch(e){}
 function saveVoice(){ try{ localStorage.setItem("hp_voice_v1", JSON.stringify(V)); }catch(e){} }
-const API_BASE = "https://hiparty-cors.sprinkle-olivine.workers.dev";
+const API_BASE = "https://hiparty-cors.heather-aster.workers.dev";
 function hpToken(){ try{ var t = localStorage.getItem("hp_token"); if(!t) t = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MTEyMDEzMzIsImlhdCI6MTc5NjA2Njg3NX0.ZlKT7lPsuc6coCZkm9MYMWdzvBzjaxz4bTYhYRA7LbQ"; return t || ""; }catch(e){ return ""; } }
 function hpHeaders(extra){ const h = Object.assign({}, extra||{}); const t = hpToken(); if(t) h["x-hp-token"] = t; return h; }
 function apiFetch(path, opts){ opts = opts || {}; opts.headers = hpHeaders(opts.headers); return fetch(API_BASE + path, opts); }
