@@ -744,19 +744,6 @@ const VOICE_DEFAULTS = { quality:"high", ns:true, agc:true, ec:true, micGain:1.0
 let V = Object.assign({}, VOICE_DEFAULTS);
 try { Object.assign(V, JSON.parse(localStorage.getItem("hp_voice_v1") || "{}")); } catch(e){}
 function saveVoice(){ try{ localStorage.setItem("hp_voice_v1", JSON.stringify(V)); }catch(e){} }
-const API_BASE = (location.hostname.indexOf("netlify") >= 0) ? "" : "https://hiparty-cors.deluxe-whistle.workers.dev";
-function hpToken(){ try{ var t = localStorage.getItem("hp_token"); if(!t) t = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MTExOTMyODAsImlhdCI6MTc5NjI0NjczNH0.wWnAaBYmHNPP3yIr5iJyWhQFBFZjK84C36wHTpJOtPA"; return t || ""; }catch(e){ return ""; } }
-function hpHeaders(extra){
-  const h = Object.assign({}, extra||{});
-  const t = hpToken();
-  if(t) h["x-hp-token"] = t;
-  return h;
-}
-function apiFetch(path, opts){
-  opts = opts || {};
-  opts.headers = hpHeaders(opts.headers);
-  return fetch(API_BASE + path, opts);
-}
 
 let ROOMS = [];
 let ME = null;
@@ -934,7 +921,7 @@ document.addEventListener("click", (e) => {
 /* ---------------- rooms ---------------- */
 async function loadRooms(){
   try{
-    const r = await apiFetch("/api/rooms");
+    const r = await fetch("/api/rooms");
     const d = await r.json();
     ROOMS = d.rooms || [];
     ME = d.me || ME;
@@ -1211,7 +1198,7 @@ async function waitUntilGone(uid, maxSeconds){
   let answered = false;
   while(Date.now() < deadline){
     try{
-      const r = await apiFetch("/api/presence?groupId=" + encodeURIComponent(current)
+      const r = await fetch("/api/presence?groupId=" + encodeURIComponent(current)
                           + "&userId=" + encodeURIComponent(uid));
       const d = await r.json();
       if(d && d.present === true) answered = true;
@@ -1258,7 +1245,7 @@ async function runModeration(action, userId, duration){
   try{
     const q = new URLSearchParams({ action: action, groupId: current, userId: uid });
     if(action === "kick") q.set("duration", duration || "600");
-    const r = await apiFetch("/api/moderate?" + q.toString());
+    const r = await fetch("/api/moderate?" + q.toString());
     const d = await r.json();
     if(!d.ok){
       showToast(labels[action] + " failed: " + modReason(d, action), "err");
@@ -1298,7 +1285,7 @@ async function unblockUser(uid){
   });
   if(!ok) return;
   try{
-    const r = await apiFetch("/api/unblock", {
+    const r = await fetch("/api/unblock", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ groupId: current, userIds: id })
@@ -1318,7 +1305,7 @@ async function unblockUser(uid){
 async function setPermission(permType, value){
   if(!current){ showToast("No room selected", "warn"); return; }
   try{
-    const r = await apiFetch("/api/permission", {
+    const r = await fetch("/api/permission", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ groupId: current, type: permType, type_value: value })
@@ -1381,7 +1368,7 @@ async function wireRoomAccess(id){
     if(!out) return;
     out.innerHTML = '<div class="hint"><span class="spinner"></span> Checking…</div>';
     try{
-      const r = await apiFetch("/api/room/password?groupId=" + encodeURIComponent(id));
+      const r = await fetch("/api/room/password?groupId=" + encodeURIComponent(id));
       const d = await r.json();
       if(!d.ok && !d.have_password && d.voice_have_psd == null){
         out.innerHTML = '<div class="hint">Could not check: ' + esc(d.error || (d.raw && (d.raw.msg||d.raw.message)) || "unknown") + '</div>';
@@ -1405,7 +1392,7 @@ async function wireRoomAccess(id){
     if(!out) return;
     out.innerHTML = '<div class="hint"><span class="spinner"></span> Fetching join info…</div>';
     try{
-      const r = await apiFetch("/api/room/join_info?groupId=" + encodeURIComponent(id));
+      const r = await fetch("/api/room/join_info?groupId=" + encodeURIComponent(id));
       const d = await r.json();
       const inner = d.data || d;
       if(!d.ok){
@@ -1463,7 +1450,7 @@ async function wireGift(id, members){
   };
 
   try{
-    const r = await apiFetch("/api/gifts");
+    const r = await fetch("/api/gifts");
     const d = await r.json();
     const gifts = d.gifts || [];
     if(!gifts.length){
@@ -1492,7 +1479,7 @@ async function wireGift(id, members){
     sendBtn.disabled = true;
     out.innerHTML = '<div class="hint"><span class="spinner"></span> Sending...</div>';
     try{
-      const r = await apiFetch("/api/gift", {
+      const r = await fetch("/api/gift", {
         method: "POST",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify({groupId: String(id), id: String(giftId), quantity: String(q), receiveUids: String(uid)})
@@ -1518,7 +1505,7 @@ async function wireGift(id, members){
 async function loadRoom(id){
   let d;
   try{
-    const r = await apiFetch("/api/room?groupId=" + encodeURIComponent(id));
+    const r = await fetch("/api/room?groupId=" + encodeURIComponent(id));
     d = await r.json();
   }catch(e){
     const c = $("content");
@@ -2028,7 +2015,7 @@ async function joinVoice(withMic){
 
   let creds;
   try{
-    const r = await apiFetch("/api/creds?room=" + encodeURIComponent(current));
+    const r = await fetch("/api/creds?room=" + encodeURIComponent(current));
     creds = await r.json();
   }catch(e){
     connecting = false;
@@ -2048,7 +2035,7 @@ async function joinVoice(withMic){
     if(!ok){ mode = "observer"; if(current) await loadRoom(current); return; }
     connecting = true;
     try{
-      const r = await apiFetch("/api/creds?room=" + encodeURIComponent(current) + "&force=1");
+      const r = await fetch("/api/creds?room=" + encodeURIComponent(current) + "&force=1");
       creds = await r.json();
     }catch(e){
       connecting = false;
@@ -2351,7 +2338,7 @@ async function leaveVoice(silent){
   netQuality = null;
   autoplayResumes = [];
   stopAudioHeartbeat();
-  apiFetch("/api/voice/state?audio=0", {keepalive: true}).catch(() => {});
+  fetch("/api/voice/state?audio=0", {keepalive: true}).catch(() => {});
   if(!silent && current) await loadRoom(current);
 }
 
@@ -2361,9 +2348,9 @@ async function leaveVoice(silent){
 let audioHeartbeat = null;
 function startAudioHeartbeat(){
   stopAudioHeartbeat();
-  apiFetch("/api/voice/state?audio=1", {keepalive: true}).catch(() => {});
+  fetch("/api/voice/state?audio=1", {keepalive: true}).catch(() => {});
   audioHeartbeat = setInterval(() => {
-    apiFetch("/api/voice/state?audio=1", {keepalive: true}).catch(() => {});
+    fetch("/api/voice/state?audio=1", {keepalive: true}).catch(() => {});
   }, 20000);
 }
 function stopAudioHeartbeat(){
@@ -2372,7 +2359,7 @@ function stopAudioHeartbeat(){
 window.addEventListener("pagehide", () => {
   stopAudioHeartbeat();
   try { navigator.sendBeacon("/api/voice/state?audio=0"); } catch(e) {
-    apiFetch("/api/voice/state?audio=0", {keepalive: true}).catch(() => {});
+    fetch("/api/voice/state?audio=0", {keepalive: true}).catch(() => {});
   }
 });
 
@@ -2438,7 +2425,7 @@ function startConflictPoll(){
   let wasInRoom = false;
   (async () => {
     try {
-      const r = await apiFetch("/api/inroom?groupId=" + encodeURIComponent(current));
+      const r = await fetch("/api/inroom?groupId=" + encodeURIComponent(current));
       const d = await r.json();
       wasInRoom = !!d.listed;
     } catch(e) {}
@@ -2446,7 +2433,7 @@ function startConflictPoll(){
   conflictTimer = setInterval(async () => {
     if(!connected || !current) return;
     try{
-      const r = await apiFetch("/api/inroom?groupId=" + encodeURIComponent(current));
+      const r = await fetch("/api/inroom?groupId=" + encodeURIComponent(current));
       const d = await r.json();
       if(d.listed && !wasInRoom){
         yieldNotice = "Your app joined this room — voice released so your session is not kicked.";
@@ -2483,7 +2470,7 @@ function fillNet(){
 }
 async function loadNet(){
   try{
-    const r = await apiFetch("/api/net");
+    const r = await fetch("/api/net");
     const d = await r.json();
     if(d.net) NET = Object.assign(NET, d.net);
   }catch(e){}
@@ -2502,7 +2489,7 @@ async function testNet(){
   const st = $("net-status");
   if(st){ st.className = "net-status"; st.textContent = "Testing…"; }
   try{
-    const r = await apiFetch("/api/net/test");
+    const r = await fetch("/api/net/test");
     const d = await r.json();
     if(st){
       st.className = "net-status " + (d.ok ? "ok" : "bad");
@@ -2526,7 +2513,7 @@ async function saveNet(){
   const st = $("net-status");
   if(st){ st.className = "net-status"; st.textContent = "Saving…"; }
   try{
-    const r = await apiFetch("/api/net", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body) });
+    const r = await fetch("/api/net", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body) });
     const d = await r.json();
     if(d.net) NET = Object.assign(NET, d.net);
     if(st){ st.className = "net-status ok"; st.textContent = "Saved. Country " + NET.country + " · " + NET.tz + "."; }
@@ -2547,7 +2534,7 @@ async function lookupUser(){
   if(st) st.textContent = "Looking up…";
   if(box) box.innerHTML = '<div class="hint"><span class="spinner"></span> Fetching profile…</div>';
   try{
-    const r = await apiFetch("/api/user/lookup?uid=" + encodeURIComponent(uid));
+    const r = await fetch("/api/user/lookup?uid=" + encodeURIComponent(uid));
     const d = await r.json();
     if(!d.ok){
       if(st) st.textContent = d.error || "Not found.";
@@ -2602,7 +2589,7 @@ async function resolveSpecial(){
   if(st) st.textContent = "Resolving…";
   if(box) box.innerHTML = '<div class="hint"><span class="spinner"></span> Searching…</div>';
   try{
-    const r = await apiFetch("/api/resolve?keyword=" + encodeURIComponent(kw));
+    const r = await fetch("/api/resolve?keyword=" + encodeURIComponent(kw));
     const d = await r.json();
     if(!d.ok || !d.rows || !d.rows.length){
       if(st) st.textContent = (d && d.error) || "No match found.";
@@ -2674,8 +2661,7 @@ const tokenSave = $("token-save"); if(tokenSave) tokenSave.onclick = async () =>
   if(!t){ $("token-status").textContent = "Paste a token first."; return; }
   $("token-status").textContent = "Verifying…";
   try{
-    const r = await apiFetch("/api/token", { method:"POST", headers:{"Content-Type":"application/json"},
-    try{ localStorage.setItem("hp_token", t); }catch(e){}
+    const r = await fetch("/api/token", { method:"POST", headers:{"Content-Type":"application/json"},
       body: JSON.stringify({ token: t }) });
     const d = await r.json();
     if(!r.ok){ $("token-status").textContent = d.error || "Rejected."; return; }
